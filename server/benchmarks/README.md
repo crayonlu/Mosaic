@@ -7,7 +7,7 @@ These files are the checked-in evidence for the RAG optimization described in
   `MemoryRetrievalService::retrieve_related_memos` before the related-memo gate
   change.
 - `rag_after.json` — the same run after the tag-aware gate change.
-- `rag_unit_tests.log` — output of `cargo test rag_ -- --nocapture --test-threads=1`
+- `rag_unit_tests.txt` — output of `cargo test rag_ -- --nocapture --test-threads=1`
   against a disposable Postgres+pgvector database with real
   `qwen/qwen3-embedding-8b` embeddings.
 

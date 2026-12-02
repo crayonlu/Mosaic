@@ -1,0 +1,250 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/main.rs (target/debug/build/server/74e54ec700c03f4e/out/server-74e54ec700c03f4e)
+
+running 3 tests
+test services::rag_benchmark::hybrid_search_returns_expected_memos ... ok
+test services::rag_benchmark::rag_benchmark ... {
+  "generatedAt": "2026-12-02T15:08:59.370114+00:00",
+  "hybridSearch": {
+    "aggregate": {
+      "mrr": 1.0,
+      "ndcgAt5": 1.0,
+      "precisionAt5": 0.8,
+      "recallAt5": 1.0
+    },
+    "queries": [
+      {
+        "expected": [
+          "a8ef4731-088b-45d3-aa47-fdb529183d57"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "牙疼要看什么医生",
+        "recallAt5": 1.0,
+        "returned": [
+          "a8ef4731-088b-45d3-aa47-fdb529183d57"
+        ]
+      },
+      {
+        "expected": [
+          "b5b941f1-399b-4dde-8cc2-991c98cb78a3"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "西湖骑行拍照",
+        "recallAt5": 1.0,
+        "returned": [
+          "b5b941f1-399b-4dde-8cc2-991c98cb78a3"
+        ]
+      },
+      {
+        "expected": [
+          "e20cef38-b447-47e7-a026-38ce6bb3d90e"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "Rust 所有权和生命周期",
+        "recallAt5": 1.0,
+        "returned": [
+          "e20cef38-b447-47e7-a026-38ce6bb3d90e"
+        ]
+      },
+      {
+        "expected": [
+          "32e5c810-7925-417e-b240-d2ad0d77aa00"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "忘记纪念日惹女朋友生气",
+        "recallAt5": 1.0,
+        "returned": [
+          "32e5c810-7925-417e-b240-d2ad0d77aa00"
+        ]
+      },
+      {
+        "expected": [
+          "00faffbc-def3-4b3a-82e8-ff0bb6765b39",
+          "91f961cf-4921-467d-82e4-14805e8fe7df"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "pgvector 混合检索分数融合",
+        "recallAt5": 1.0,
+        "returned": [
+          "91f961cf-4921-467d-82e4-14805e8fe7df",
+          "00faffbc-def3-4b3a-82e8-ff0bb6765b39"
+        ]
+      },
+      {
+        "expected": [
+          "8238778f-e298-46ce-9486-0fc6ea28fffd"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "人类简史 认知革命",
+        "recallAt5": 1.0,
+        "returned": [
+          "8238778f-e298-46ce-9486-0fc6ea28fffd",
+          "3bf3d018-f04e-469a-916b-4186ba0dfa87"
+        ]
+      },
+      {
+        "expected": [
+          "d32ffcc1-3e99-4cac-9a59-e00dcb97ad24"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "跑步配速 膝盖疼",
+        "recallAt5": 1.0,
+        "returned": [
+          "d32ffcc1-3e99-4cac-9a59-e00dcb97ad24",
+          "aa40d42a-dc21-46e8-bc8b-1fbcb126b803"
+        ]
+      },
+      {
+        "expected": [
+          "29ebe1b1-208c-4fb1-8a4e-090d4c4bf868"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "FastAPI 跨域 CORS",
+        "recallAt5": 1.0,
+        "returned": [
+          "29ebe1b1-208c-4fb1-8a4e-090d4c4bf868"
+        ]
+      },
+      {
+        "expected": [
+          "45389b60-cbfb-4901-a49d-b0bc6a728538"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "京都樱花季旅行",
+        "recallAt5": 1.0,
+        "returned": [
+          "45389b60-cbfb-4901-a49d-b0bc6a728538",
+          "30f01ac4-7939-4003-8097-54f56436e016"
+        ]
+      },
+      {
+        "expected": [
+          "48d68da6-b2d3-47a5-8f3d-2c75338c36ca"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "科幻电影 视觉效果",
+        "recallAt5": 1.0,
+        "returned": [
+          "48d68da6-b2d3-47a5-8f3d-2c75338c36ca",
+          "6dbd6af4-47b2-4231-a8d3-489d376e5bea"
+        ]
+      }
+    ]
+  },
+  "memoCount": 20,
+  "model": "qwen/qwen3-embedding-8b",
+  "queryCount": 10,
+  "relatedCaseCount": 4,
+  "relatedMemos": {
+    "aggregate": {
+      "mrr": 1.0,
+      "ndcgAt5": 1.0,
+      "precisionAt5": 0.7499999999999999,
+      "recallAt5": 1.0
+    },
+    "queries": [
+      {
+        "anchor": "公司项目上线，部署了 PostgreSQL 和 pgvector 的 RAG 检索服务。",
+        "expected": [
+          "91f961cf-4921-467d-82e4-14805e8fe7df",
+          "c49cb4da-2979-413d-8424-3ab289e27243"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.6666666666666666,
+        "recallAt5": 1.0,
+        "returned": [
+          "c49cb4da-2979-413d-8424-3ab289e27243",
+          "91f961cf-4921-467d-82e4-14805e8fe7df",
+          "80b1fb1d-ccbb-4b5c-9035-96a2695a7749"
+        ]
+      },
+      {
+        "anchor": "今天去看了牙医，医生说我有两颗蛀牙需要补牙，下周还要复诊。",
+        "expected": [
+          "d32ffcc1-3e99-4cac-9a59-e00dcb97ad24",
+          "aa40d42a-dc21-46e8-bc8b-1fbcb126b803"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "recallAt5": 1.0,
+        "returned": [
+          "aa40d42a-dc21-46e8-bc8b-1fbcb126b803",
+          "d32ffcc1-3e99-4cac-9a59-e00dcb97ad24"
+        ]
+      },
+      {
+        "anchor": "周末去了西湖边骑车，天气很好，拍了很多照片，还吃了片儿川。",
+        "expected": [
+          "45389b60-cbfb-4901-a49d-b0bc6a728538",
+          "30f01ac4-7939-4003-8097-54f56436e016"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.6666666666666666,
+        "recallAt5": 1.0,
+        "returned": [
+          "45389b60-cbfb-4901-a49d-b0bc6a728538",
+          "30f01ac4-7939-4003-8097-54f56436e016",
+          "8e897982-9722-469f-b132-4db26ff67a41"
+        ]
+      },
+      {
+        "anchor": "学习 Rust 的所有权和 borrow checker，终于理解了生命周期标注的作用。",
+        "expected": [
+          "29ebe1b1-208c-4fb1-8a4e-090d4c4bf868",
+          "80b1fb1d-ccbb-4b5c-9035-96a2695a7749"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.6666666666666666,
+        "recallAt5": 1.0,
+        "returned": [
+          "80b1fb1d-ccbb-4b5c-9035-96a2695a7749",
+          "29ebe1b1-208c-4fb1-8a4e-090d4c4bf868",
+          "d5e41ed7-58f4-4c53-a656-860ea0acc551"
+        ]
+      }
+    ]
+  }
+}
+ok
+test services::rag_benchmark::related_memos_include_expected ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 116.15s
+

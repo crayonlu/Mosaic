@@ -52,7 +52,7 @@ Rust 参考实现（`server/src/services/`）与 Go 生产实现保持同一套�
 - **Embedding**：使用生产同款 `qwen/qwen3-embedding-8b` 生成真实向量（不是 mock 距离）；memo 向量按生产 source text 格式生成。
 - **入口**：直接调用 shipped 的 `HybridSearchService::search` 和 `MemoryRetrievalService::retrieve_related_memos`，不进入私有内部函数。
 - **指标**：Recall@5、Precision@5、MRR、nDCG@5；逐 query 记录 rank 和返回 ID。
-- **可复现文件**：`server/src/services/rag_benchmark.rs`（ground truth + harness），`server/benchmarks/rag_before.json`、`rag_after.json`、`rag_unit_tests.log`。
+- **可复现文件**：`server/src/services/rag_benchmark.rs`（ground truth + harness），`server/benchmarks/rag_before.json`、`rag_after.json`、`rag_unit_tests.txt`。
 
 运行方式（不要提交任何 key）：
 
@@ -113,7 +113,7 @@ Rust `MemoryRetrievalService` 与 Go `RankCandidates` 同步实现该门控，�
 - **Go**：`go test ./...` 全部包通过；新增 `TestRankCandidatesKeepsTagRelatedBelowSemanticFloor`，覆盖“标签相关但语义低于 0.55 仍保留、无关记录不保留”。
 - **移动端**：`tsc --noEmit`、ESLint 通过（0 errors, 18 warnings），离线 schema v2 与同步映射已对齐。
 - **生产**：Seoul 运行 `ghcr.io/crayonlu/mosaic/mosaic-server:latest`，迁移 `20261022130000` 已应用；`/health`、`/admin/`、`/openapi.json` 正常；AI 自动回复和 embedding 已恢复。
-- **证据文件**：`server/benchmarks/rag_before.json`、`rag_after.json`、`rag_unit_tests.log`；本地 scratch 还保留了 `cargo_test_before/after/final.log`、`go_test_final.log`。
+- **证据文件**：`server/benchmarks/rag_before.json`、`rag_after.json`、`rag_unit_tests.txt`；本地 scratch 还保留了 `cargo_test_before/after/final.log`、`go_test_final.log`。
 
 ### 8. 遗留项（明确不掩盖）
 
