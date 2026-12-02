@@ -8,7 +8,7 @@
 
 - **现象**：移动端和 bot 自动回复都拿不到结果，但 `mosaic-server` 进程健康、数据库正常，`/health` 返回 200；7 天内服务器没有收到任何新的 bot 回复请求。
 - **根因**：`mosaic-server` 容器创建于 5 周前，容器内 `/etc/resolv.conf` 的 Docker 嵌入式 DNS 仍把外部查询转发给宿主机旧的 `127.0.0.53`；宿主机现在实际使用 `223.5.5.5 / 1.1.1.1`。容器内 `api.ppio.com` 解析失败（`Temporary failure in name resolution`），所有 embedding 和 chat 调用在后台生成阶段失败，而 `domain.Internal` 又把真实原因包装成泛化的 `Internal server error`，所以日志里看不到 provider 的 HTTP 细节。
-- **修复**：在 Seoul 的 `docker-compose.yml` 中为 `mosaic-server` 固定 `dns: [223.5.5.5, 1.1.1.1]`，并重建容器（保留原 compose 备份 `docker-compose.yml.bak-2026-12-02`）。
+- **修复**：在 Seoul 的 `docker-compose.yml` 中为 `mosaic-server` 固定 `dns: [223.5.5.5, 1.1.1.1]`，并重建容器（保留原 compose 备份 `docker-compose.yml.bak-2026-12-02`）；同样的 `dns` 配置已写入仓库的 `server/docker-compose.yml`，避免后续部署回归。
 - **验证**：容器内 `getent hosts api.ppio.com` 正常；新建测试 memo 后 `memo_embeddings` 写入 4096 维真实向量，8 个 `auto_reply` bot 的回复全部 `completed`，日志无错误。
 - **建议的后续可观测性改进**：`domain.Error.Error()` 目前只返回通用 message，日志应打印 `Unwrap()` 后的 cause，否则 provider 的 HTTP 状态和响应体不会出现在日志里。本次没有改错误封装，避免影响对外错误契约。
 
