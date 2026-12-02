@@ -227,3 +227,34 @@ func TestBuildEmbeddingSourceText(t *testing.T) {
 		t.Errorf("revision context not used: %q", withContext)
 	}
 }
+
+func TestRankCandidatesKeepsTagRelatedBelowSemanticFloor(t *testing.T) {
+	now := int64(1_700_000_000_000)
+	kept := uuid.New()
+	shopping := uuid.New()
+	study := uuid.New()
+	candidates := []domain.MemoryCandidate{
+		{
+			MemoID: kept, Content: "run", Tags: []string{"health", "running"},
+			VectorScore: 0.505, CreatedAt: now,
+		},
+		{
+			MemoID: shopping, Content: "shopping", Tags: []string{"life", "shopping"},
+			VectorScore: 0.543, CreatedAt: now,
+		},
+		{
+			MemoID: study, Content: "fastapi", Tags: []string{"study", "python"},
+			VectorScore: 0.426, CreatedAt: now,
+		},
+	}
+
+	ranked := RankCandidates([]string{"health"}, candidates, now, 10)
+	if len(ranked) != 1 || ranked[0].MemoID != kept {
+		t.Fatalf("health anchor ranked %+v, want only the health-tagged memo", ranked)
+	}
+
+	ranked = RankCandidates([]string{"study"}, candidates, now, 10)
+	if len(ranked) != 1 || ranked[0].MemoID != study {
+		t.Fatalf("study anchor ranked %+v, want only the study-tagged memo", ranked)
+	}
+}

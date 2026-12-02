@@ -17,12 +17,14 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
 
       await database.execAsync(`
         CREATE TABLE IF NOT EXISTS memos (
-          id          TEXT PRIMARY KEY NOT NULL,
-          content     TEXT,
-          is_archived INTEGER NOT NULL DEFAULT 0,
-          diary_date  TEXT,
-          created_at  INTEGER NOT NULL,
-          updated_at  INTEGER NOT NULL
+          id             TEXT PRIMARY KEY NOT NULL,
+          content        TEXT,
+          is_archived    INTEGER NOT NULL DEFAULT 0,
+          diary_date     TEXT,
+          ai_summary     TEXT,
+          revision_count INTEGER NOT NULL DEFAULT 1,
+          created_at     INTEGER NOT NULL,
+          updated_at     INTEGER NOT NULL
         );
 
         CREATE INDEX IF NOT EXISTS idx_memos_diary_date ON memos(diary_date);
@@ -105,6 +107,21 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
           }
         }
         await database.execAsync('PRAGMA user_version = 1')
+      }
+
+      if (dbVersion < 2) {
+        const migrations: string[] = [
+          `ALTER TABLE memos ADD COLUMN ai_summary TEXT`,
+          `ALTER TABLE memos ADD COLUMN revision_count INTEGER NOT NULL DEFAULT 1`,
+        ]
+        for (const sql of migrations) {
+          try {
+            await database.execAsync(sql)
+          } catch {
+            // Column already exists — safe to ignore.
+          }
+        }
+        await database.execAsync('PRAGMA user_version = 2')
       }
 
       db = database

@@ -44,3 +44,6 @@ pub use sync_service::SyncService;
 pub use timeline_memory_service::TimelineMemoryService;
 pub use user_ai_config_service::UserAiConfigService;
 pub use video_processor::VideoProcessor;
+
+#[cfg(test)]
+mod rag_benchmark;

@@ -1,0 +1,125 @@
+# Changelog
+
+## 2026-12-02 — AI 可用性修复 + RAG 检索质量优化
+
+### 1. 修复的问题
+
+#### 1.1 生产 AI 突然不可用（DNS）
+
+- **现象**：移动端和 bot 自动回复都拿不到结果，但 `mosaic-server` 进程健康、数据库正常，`/health` 返回 200；7 天内服务器没有收到任何新的 bot 回复请求。
+- **根因**：`mosaic-server` 容器创建于 5 周前，容器内 `/etc/resolv.conf` 的 Docker 嵌入式 DNS 仍把外部查询转发给宿主机旧的 `127.0.0.53`；宿主机现在实际使用 `223.5.5.5 / 1.1.1.1`。容器内 `api.ppio.com` 解析失败（`Temporary failure in name resolution`），所有 embedding 和 chat 调用在后台生成阶段失败，而 `domain.Internal` 又把真实原因包装成泛化的 `Internal server error`，所以日志里看不到 provider 的 HTTP 细节。
+- **修复**：在 Seoul 的 `docker-compose.yml` 中为 `mosaic-server` 固定 `dns: [223.5.5.5, 1.1.1.1]`，并重建容器（保留原 compose 备份 `docker-compose.yml.bak-2026-12-02`）。
+- **验证**：容器内 `getent hosts api.ppio.com` 正常；新建测试 memo 后 `memo_embeddings` 写入 4096 维真实向量，8 个 `auto_reply` bot 的回复全部 `completed`，日志无错误。
+- **建议的后续可观测性改进**：`domain.Error.Error()` 目前只返回通用 message，日志应打印 `Unwrap()` 后的 cause，否则 provider 的 HTTP 状态和响应体不会出现在日志里。本次没有改错误封装，避免影响对外错误契约。
+
+#### 1.2 移动端离线 SQLite 缺少 `ai_summary`
+
+- `mobile/lib/storage/database.ts` 的本地 `memos` 表新增 `ai_summary TEXT` 与 `revision_count INTEGER NOT NULL DEFAULT 1`，并加入 `user_version = 2` 的增量迁移。
+- `mobile/lib/storage/repositories.ts` 的 `upsertMemo`、`upsertMemos`、`applyPulledMemos` 和两个行映射函数已读写这两个字段，离线/同步路径不再丢失 AI 摘要与修订号。
+
+#### 1.3 `/openapi.json` 部署验证
+
+- `v1.1.0` 镜像已部署到 Seoul，`/openapi.json` 可访问并包含 `clientRequestId` 等新契约；`docs/known.md` 已把该项移入“已修复历史”。
+
+#### 1.4 `docs/known.md` 遗留项
+
+- 已修复并记录：AI 容器 DNS、离线 `ai_summary`、`/openapi.json` 部署。
+- 明确保留为遗留/非代码项：同步 200 条游标限制、部分 Android 设备图片加载慢、iOS Apple Developer Program、移动端自动化覆盖。详见第 6 节。
+
+### 2. 当前 RAG 流程（优化前）
+
+Rust 参考实现（`server/src/services/`）与 Go 生产实现保持同一套行为：
+
+- **索引单元**：一条 memo 生成一个 embedding，不做 chunk 切分；source text 为 `summary + content（最多 500 字符）+ tags`。
+- **HybridSearchService**：关键词腿用 `ILIKE` 匹配 content/tags（命中即 1.0，无词频权重），语义腿用 pgvector 余弦相似度（阈值 0.4，最多 50 条），融合公式 `0.6 * semantic + 0.4 * keyword`，再按 `final_score < 0.2` 过滤。
+- **MemoryRetrievalService**：取最近 30 天内最多 30 个候选，按 `0.55 * semantic + 0.25 * recency + 0.20 * tag_overlap` 排序；候选必须通过 `semantic >= 0.55` 的硬阈值。
+
+### 3. 现代 RAG 架构研究结论
+
+调研来源包括 InfoQ 的 RAG 架构实践、Microsoft Azure RAG 架构指南、LlamaIndex 生产 RAG 指南、NVIDIA Enterprise RAG/Agentic RAG、Qdrant 混合检索教程，以及 arXiv 的检索评估论文。结论：
+
+- **完整分层**：Ingestion → 解析/清洗 → Chunking → Chunk enrichment（summary、keywords、metadata）→ Embedding → Hybrid index → Retrieval → Fusion/Rerank → Generation → Evaluation。
+- **Chunking**：段落/结构感知切分通常优于固定字符切分；语义切分收益不稳定且索引成本高；small-to-big（父文档）在“检索要小、生成要大”时有效。对个人日记这种短文本，当前“一条 memo 一个向量”是合理起点，暂不引入 chunking。
+- **混合检索与融合**：BM25/关键词与向量分数的量纲不可直接相加；生产上常用 **Reciprocal Rank Fusion（RRF，k=60）**，只使用排名，免调参且对分数尺度鲁棒。若使用加权分数融合，需要先做分数归一化。
+- **Rerank**：检索阶段追 recall，rerank 阶段追 precision；cross-encoder 对 top 20–50 重排到 3–5 条效果最好，但会增加延迟和成本。当前项目不做模型级 rerank，优先修好检索候选和融合。
+- **评估**：必须建立 golden query→relevant memo 集合，使用 Recall@K、Precision@K、MRR、nDCG@K，并按 query 类型（标识符/关键词 vs 语义改写）切片；只看延迟会掩盖质量问题。
+- **Agentic RAG**：只在多跳、动态数据源、需要迭代补全时使用；普通查询走单次检索更快更便宜。当前日记搜索不需要 agentic 循环。
+
+### 4. Benchmark 方法
+
+- **数据库**：Seoul 上临时启动独立 `pgvector/pgvector:pg15` 容器（端口仅绑定 `127.0.0.1:55433`，通过 SSH tunnel 访问），与生产数据库完全隔离；测试前执行全部 migration。
+- **语料**：20 条中文日记式 memo（含 8 条与查询共享关键词的干扰项），10 条 query→expected memo 的 ground truth，4 组 anchor→expected related memos。
+- **Embedding**：使用生产同款 `qwen/qwen3-embedding-8b` 生成真实向量（不是 mock 距离）；memo 向量按生产 source text 格式生成。
+- **入口**：直接调用 shipped 的 `HybridSearchService::search` 和 `MemoryRetrievalService::retrieve_related_memos`，不进入私有内部函数。
+- **指标**：Recall@5、Precision@5、MRR、nDCG@5；逐 query 记录 rank 和返回 ID。
+- **可复现文件**：`server/src/services/rag_benchmark.rs`（ground truth + harness），`server/benchmarks/rag_before.json`、`rag_after.json`、`rag_unit_tests.log`。
+
+运行方式（不要提交任何 key）：
+
+```bash
+RAG_TEST_DATABASE_URL='postgres://ragtest:ragtest@127.0.0.1:55433/ragtest' \
+RAG_EMBEDDING_BASE_URL='https://api.ppio.com/openai' \
+RAG_EMBEDDING_API_KEY='<provider key>' \
+RAG_EMBEDDING_MODEL='qwen/qwen3-embedding-8b' \
+RAG_BENCHMARK_OUT=server/benchmarks/rag_after.json \
+cargo test rag_ -- --nocapture --test-threads=1
+```
+
+### 5. Before / After
+
+| 服务 | 指标 | Before | After | 变化 |
+| --- | --- | ---: | ---: | --- |
+| HybridSearch | Recall@5 | 1.000 | 1.000 | 中性（已饱和） |
+| HybridSearch | Precision@5 | 0.800 | 0.800 | 中性 |
+| HybridSearch | MRR | 1.000 | 1.000 | 中性 |
+| HybridSearch | nDCG@5 | 1.000 | 1.000 | 中性 |
+| RelatedMemos | Recall@5 | 0.500 | **1.000** | +0.500 |
+| RelatedMemos | Precision@5 | 0.625 | **0.750** | +0.125 |
+| RelatedMemos | MRR | 0.750 | **1.000** | +0.250 |
+| RelatedMemos | nDCG@5 | 0.557 | **1.000** | +0.443 |
+
+逐条结果（related）：
+
+- RAG deployment anchor：expected {RAG tuning, RAG monitoring} 从命中 1/2 → 2/2，rank 1。
+- Dentist anchor：expected {running 5km, running knee} 从 1/2 → 2/2，rank 1。
+- Travel anchor：expected {Kyoto cherry blossom, Kyoto hotel} 从 1/2 → 2/2，rank 1。
+- Rust anchor：expected {FastAPI study, Rust Docker} 从 0/2 → 2/2，rank 1。
+
+HybridSearch 在 20 条 memo / 10 条 query 的集合上已经满分，因此本次不为了“改而改”去动融合权重；它保留现状，并在第 6 节列为后续可在大规模语料上验证的优化方向。
+
+### 6. 应用的优化
+
+**问题定位**：related-memo 的硬阈值 `semantic >= 0.55` 会丢掉标签高度相关、但 embedding 相似度略低的记录。例如：
+
+- dentist anchor → running memo 相似度 0.505（共享 `health`），被 0.55 阈值丢弃；
+- Rust anchor → FastAPI memo 相似度 0.426（共享 `study`），被丢弃，导致返回空列表。
+
+**优化**：把“硬语义阈值”改成“语义或标签”双通道准入：
+
+```text
+keep = semantic >= 0.55
+       OR (tag_overlap >= 0.50 AND semantic >= 0.35)
+```
+
+- 保留原 0.55 语义门槛，避免把无标签、语义 0.54 左右的无关记录放进来。
+- 对标签重叠 >= 0.5 的候选，放宽到 0.35，覆盖“同主题但措辞不同”的日记。
+- 排序仍使用 `0.55 * semantic + 0.25 * recency + 0.20 * tag_overlap`，不改权重。
+
+Rust `MemoryRetrievalService` 与 Go `RankCandidates` 同步实现该门控，保证参考实现与生产逻辑一致。该优化不需要 schema 变更或新索引。
+
+### 7. 验证
+
+- **Rust**：`cargo test` 通过（10 passed, 0 failed）；新增 `rag_benchmark`、`hybrid_search_returns_expected_memos`、`related_memos_include_expected`。
+- **Go**：`go test ./...` 全部包通过；新增 `TestRankCandidatesKeepsTagRelatedBelowSemanticFloor`，覆盖“标签相关但语义低于 0.55 仍保留、无关记录不保留”。
+- **移动端**：`tsc --noEmit`、ESLint 通过（0 errors, 18 warnings），离线 schema v2 与同步映射已对齐。
+- **生产**：Seoul 运行 `ghcr.io/crayonlu/mosaic/mosaic-server:latest`，迁移 `20261022130000` 已应用；`/health`、`/admin/`、`/openapi.json` 正常；AI 自动回复和 embedding 已恢复。
+- **证据文件**：`server/benchmarks/rag_before.json`、`rag_after.json`、`rag_unit_tests.log`；本地 scratch 还保留了 `cargo_test_before/after/final.log`、`go_test_final.log`。
+
+### 8. 遗留项（明确不掩盖）
+
+- **同步 200 条游标限制**：仍可能漏拉积压数据，需单独设计可靠分页。
+- **部分 Android 设备图片加载慢**：需要具体设备/样例复现，当前无结论。
+- **iOS Apple Developer Program**：外部账号与审核流程，非代码问题。
+- **移动端自动化测试覆盖**：仍需补齐。
+- **混合检索进一步优化**：当前 benchmark 已满分，未改融合；在更大语料上应评估 BM25/trigram 词法打分 + RRF（k=60）、分数归一化、cross-encoder rerank、以及 small-to-big chunking。
+- **生产 Go 的相关记忆门控**已改代码与测试，但需随下一次服务端镜像发布生效；本次只即时修复了 DNS 并部署了 v1.1.0。

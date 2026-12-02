@@ -28,7 +28,10 @@ func RankCandidates(
 		if semantic < 0 {
 			semantic = 0
 		}
-		if semantic < minSemanticScore {
+		tagOverlap := tagOverlapRatio(anchorTags, candidate.Tags)
+		semanticallyClose := semantic >= minSemanticScore
+		tagRelated := tagOverlap >= minTagOverlap && semantic >= minTagSemanticScore
+		if !semanticallyClose && !tagRelated {
 			continue
 		}
 
@@ -37,8 +40,6 @@ func RankCandidates(
 			ageMs = 0
 		}
 		recency := math.Exp(-ageMs / (float64(retrievalRecentDays) * 86_400_000))
-
-		tagOverlap := tagOverlapRatio(anchorTags, candidate.Tags)
 		finalScore := semanticWeightMemoryRanking*semantic +
 			recencyWeightMemoryRanking*recency +
 			relevanceWeightTagOverlap*tagOverlap

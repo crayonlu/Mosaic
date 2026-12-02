@@ -60,17 +60,23 @@ export async function upsertMemo(memo: Memo): Promise<void> {
 
     await withTransaction(db, async () => {
       await db.runAsync(
-        `INSERT INTO memos (id, content, is_archived, diary_date, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO memos
+           (id, content, is_archived, diary_date, ai_summary, revision_count,
+            created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          content = excluded.content,
          is_archived = excluded.is_archived,
          diary_date = excluded.diary_date,
+         ai_summary = excluded.ai_summary,
+         revision_count = excluded.revision_count,
          updated_at = excluded.updated_at`,
         memo.id,
         memo.content,
         memo.isArchived ? 1 : 0,
         memo.diaryDate ?? null,
+        memo.aiSummary ?? null,
+        memo.revisionCount ?? 1,
         memo.createdAt,
         memo.updatedAt
       )
@@ -91,17 +97,23 @@ export async function upsertMemos(memos: Memo[]): Promise<void> {
     await withTransaction(db, async () => {
       for (const memo of memos) {
         await db.runAsync(
-          `INSERT INTO memos (id, content, is_archived, diary_date, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)
+          `INSERT INTO memos
+             (id, content, is_archived, diary_date, ai_summary, revision_count,
+              created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET
              content = excluded.content,
              is_archived = excluded.is_archived,
              diary_date = excluded.diary_date,
+             ai_summary = excluded.ai_summary,
+             revision_count = excluded.revision_count,
              updated_at = excluded.updated_at`,
           memo.id,
           memo.content,
           memo.isArchived ? 1 : 0,
           memo.diaryDate ?? null,
+          memo.aiSummary ?? null,
+          memo.revisionCount ?? 1,
           memo.createdAt,
           memo.updatedAt
         )
@@ -634,6 +646,7 @@ function rowToMemoFromJoin(row: any): Memo {
     tags: row.tag_list ? row.tag_list.split(',') : [],
     isArchived: row.is_archived === 1,
     diaryDate: row.diary_date ?? undefined,
+    aiSummary: row.ai_summary ?? undefined,
     revisionCount: row.revision_count ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -650,6 +663,7 @@ async function rowToMemo(db: any, row: any): Promise<Memo> {
     tags: tagRows.map((t: { tag: string }) => t.tag),
     isArchived: row.is_archived === 1,
     diaryDate: row.diary_date ?? undefined,
+    aiSummary: row.ai_summary ?? undefined,
     revisionCount: row.revision_count ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -751,16 +765,22 @@ export async function applyPulledMemos(
       const tags = (item.tags as string[]) ?? []
       const isArchived = (item.isArchived as boolean) ? 1 : 0
       const diaryDate = (item.diaryDate as string) ?? null
+      const aiSummary = (item.aiSummary as string) ?? null
+      const revisionCount = (item.revisionCount as number) ?? 1
       const createdAt = (item.createdAt as number) ?? 0
       const updatedAt = (item.updatedAt as number) ?? 0
 
       await db.runAsync(
-        `INSERT OR REPLACE INTO memos (id, content, is_archived, diary_date, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT OR REPLACE INTO memos
+           (id, content, is_archived, diary_date, ai_summary, revision_count,
+            created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         content,
         isArchived,
         diaryDate,
+        aiSummary,
+        revisionCount,
         createdAt,
         updatedAt
       )

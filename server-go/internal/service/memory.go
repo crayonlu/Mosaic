@@ -14,6 +14,8 @@ const (
 	retrievalRecentDays         = 30
 	maxRetrievalCandidates      = 30
 	minSemanticScore            = 0.55
+	minTagOverlap               = 0.50
+	minTagSemanticScore         = 0.35
 	maxRelatedMemos             = 30
 	maxMemoryPrefixChars        = 1600
 	maxRetrievalExcerptRunes    = 120

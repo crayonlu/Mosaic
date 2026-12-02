@@ -5,7 +5,13 @@ use uuid::Uuid;
 
 const RECENT_DAYS: i64 = 30;
 const MAX_CANDIDATES: i64 = 30;
+// A candidate is kept when it is either semantically close on its own, or it
+// shares enough tags to be related even when the embedding similarity is
+// moderate. The old hard 0.55 semantic floor dropped health/study pairs whose
+// embeddings sat just below the line.
 const MIN_SEMANTIC: f64 = 0.55;
+const MIN_TAG_OVERLAP: f64 = 0.50;
+const MIN_TAG_SEMANTIC: f64 = 0.35;
 
 #[derive(Clone)]
 pub struct MemoryRetrievalService {
@@ -66,11 +72,7 @@ impl MemoryRetrievalService {
 
         let mut scored: Vec<RelatedMemoContext> = candidates
             .into_iter()
-            .filter(|c| {
-                let semantic = c.similarity.unwrap_or(0.0);
-                semantic >= MIN_SEMANTIC
-            })
-            .map(|c| {
+            .filter_map(|c| {
                 let candidate_tags: Vec<String> =
                     serde_json::from_value(c.tags.clone()).unwrap_or_default();
 
@@ -87,6 +89,12 @@ impl MemoryRetrievalService {
                     overlap as f64 / anchor_tags.len().max(candidate_tags.len()) as f64
                 };
 
+                let semantically_close = semantic >= MIN_SEMANTIC;
+                let tag_related = tag_overlap >= MIN_TAG_OVERLAP && semantic >= MIN_TAG_SEMANTIC;
+                if !semantically_close && !tag_related {
+                    return None;
+                }
+
                 let final_score = 0.55 * semantic + 0.25 * recency + 0.20 * tag_overlap;
 
                 let mut reasons = Vec::new();
@@ -100,7 +108,7 @@ impl MemoryRetrievalService {
                     reasons.push("tags");
                 }
 
-                RelatedMemoContext {
+                Some(RelatedMemoContext {
                     memo_id: c.id,
                     summary_excerpt: c
                         .ai_summary
@@ -114,7 +122,7 @@ impl MemoryRetrievalService {
                     } else {
                         reasons.join("+")
                     },
-                }
+                })
             })
             .collect();
 

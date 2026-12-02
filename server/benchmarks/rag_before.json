@@ -1,0 +1,233 @@
+{
+  "generatedAt": "2026-12-02T14:50:56.262943+00:00",
+  "hybridSearch": {
+    "aggregate": {
+      "mrr": 1.0,
+      "ndcgAt5": 1.0,
+      "precisionAt5": 0.8,
+      "recallAt5": 1.0
+    },
+    "queries": [
+      {
+        "expected": [
+          "7bc371a7-ecc9-401e-b063-68a5390471a2"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "牙疼要看什么医生",
+        "recallAt5": 1.0,
+        "returned": [
+          "7bc371a7-ecc9-401e-b063-68a5390471a2"
+        ]
+      },
+      {
+        "expected": [
+          "646bbfed-7c4c-4f84-a2b5-b33f1c9b3dd7"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "西湖骑行拍照",
+        "recallAt5": 1.0,
+        "returned": [
+          "646bbfed-7c4c-4f84-a2b5-b33f1c9b3dd7"
+        ]
+      },
+      {
+        "expected": [
+          "878aa6cc-4793-42f1-8e98-065c4155558b"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "Rust 所有权和生命周期",
+        "recallAt5": 1.0,
+        "returned": [
+          "878aa6cc-4793-42f1-8e98-065c4155558b"
+        ]
+      },
+      {
+        "expected": [
+          "fca243b0-3076-4047-80ed-6aaa5994b630"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "忘记纪念日惹女朋友生气",
+        "recallAt5": 1.0,
+        "returned": [
+          "fca243b0-3076-4047-80ed-6aaa5994b630"
+        ]
+      },
+      {
+        "expected": [
+          "ef35dd73-ea1f-431d-9182-1a9fff4de035",
+          "5c1a8a60-3e91-4d20-bf87-28588fd8fb60"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "pgvector 混合检索分数融合",
+        "recallAt5": 1.0,
+        "returned": [
+          "5c1a8a60-3e91-4d20-bf87-28588fd8fb60",
+          "ef35dd73-ea1f-431d-9182-1a9fff4de035"
+        ]
+      },
+      {
+        "expected": [
+          "7657d3ec-60a4-48af-b295-64939899a46f"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "人类简史 认知革命",
+        "recallAt5": 1.0,
+        "returned": [
+          "7657d3ec-60a4-48af-b295-64939899a46f",
+          "a0b18cbb-96d5-40ca-92c0-cba65809c57d"
+        ]
+      },
+      {
+        "expected": [
+          "c3b46c67-04dc-4583-a6f7-21703b7f5a71"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "跑步配速 膝盖疼",
+        "recallAt5": 1.0,
+        "returned": [
+          "c3b46c67-04dc-4583-a6f7-21703b7f5a71",
+          "4deb8102-3fe3-4278-b628-b0a06c672e29"
+        ]
+      },
+      {
+        "expected": [
+          "d4161abd-9eed-445f-9ad7-ac1724517749"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "query": "FastAPI 跨域 CORS",
+        "recallAt5": 1.0,
+        "returned": [
+          "d4161abd-9eed-445f-9ad7-ac1724517749"
+        ]
+      },
+      {
+        "expected": [
+          "1a23b469-0930-4abf-9791-d11eda8624ac"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "京都樱花季旅行",
+        "recallAt5": 1.0,
+        "returned": [
+          "1a23b469-0930-4abf-9791-d11eda8624ac",
+          "6cd94244-c496-4a05-9e78-84572d9800b2"
+        ]
+      },
+      {
+        "expected": [
+          "6ef4c357-b7d5-4dab-ad0d-f02e30fb08bb"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 0.5,
+        "query": "科幻电影 视觉效果",
+        "recallAt5": 1.0,
+        "returned": [
+          "6ef4c357-b7d5-4dab-ad0d-f02e30fb08bb",
+          "5bdf4b38-4313-4b8e-b75c-10adcea39134"
+        ]
+      }
+    ]
+  },
+  "memoCount": 20,
+  "model": "qwen/qwen3-embedding-8b",
+  "queryCount": 10,
+  "relatedCaseCount": 4,
+  "relatedMemos": {
+    "aggregate": {
+      "mrr": 0.75,
+      "ndcgAt5": 0.5565735963827292,
+      "precisionAt5": 0.625,
+      "recallAt5": 0.5
+    },
+    "queries": [
+      {
+        "anchor": "公司项目上线，部署了 PostgreSQL 和 pgvector 的 RAG 检索服务。",
+        "expected": [
+          "5c1a8a60-3e91-4d20-bf87-28588fd8fb60",
+          "25c5328b-3f94-4eef-bbc4-cb6100f856cb"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 1.0,
+        "precisionAt5": 1.0,
+        "recallAt5": 1.0,
+        "returned": [
+          "25c5328b-3f94-4eef-bbc4-cb6100f856cb",
+          "5c1a8a60-3e91-4d20-bf87-28588fd8fb60"
+        ]
+      },
+      {
+        "anchor": "今天去看了牙医，医生说我有两颗蛀牙需要补牙，下周还要复诊。",
+        "expected": [
+          "c3b46c67-04dc-4583-a6f7-21703b7f5a71",
+          "4deb8102-3fe3-4278-b628-b0a06c672e29"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 0.6131471927654584,
+        "precisionAt5": 1.0,
+        "recallAt5": 0.5,
+        "returned": [
+          "4deb8102-3fe3-4278-b628-b0a06c672e29"
+        ]
+      },
+      {
+        "anchor": "周末去了西湖边骑车，天气很好，拍了很多照片，还吃了片儿川。",
+        "expected": [
+          "1a23b469-0930-4abf-9791-d11eda8624ac",
+          "6cd94244-c496-4a05-9e78-84572d9800b2"
+        ],
+        "first_relevant_rank": 1,
+        "mrr": 1.0,
+        "ndcgAt5": 0.6131471927654584,
+        "precisionAt5": 0.5,
+        "recallAt5": 0.5,
+        "returned": [
+          "1a23b469-0930-4abf-9791-d11eda8624ac",
+          "47091d9e-3d7c-4b9f-9ad0-918143764721"
+        ]
+      },
+      {
+        "anchor": "学习 Rust 的所有权和 borrow checker，终于理解了生命周期标注的作用。",
+        "expected": [
+          "d4161abd-9eed-445f-9ad7-ac1724517749",
+          "92d97a92-a7f4-419f-8210-aa13f5eed7f3"
+        ],
+        "first_relevant_rank": null,
+        "mrr": 0.0,
+        "ndcgAt5": -0.0,
+        "precisionAt5": 0.0,
+        "recallAt5": 0.0,
+        "returned": []
+      }
+    ]
+  }
+}
