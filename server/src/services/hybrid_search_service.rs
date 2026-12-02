@@ -20,10 +20,34 @@ pub struct HybridSearchResult {
     pub revision_count: i32,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct HybridFusionConfig {
+    pub semantic_weight: f64,
+    pub keyword_weight: f64,
+    pub min_final: f64,
+    pub semantic_floor: f64,
+    pub keyword_limit: i64,
+    pub semantic_limit: i64,
+}
+
+impl Default for HybridFusionConfig {
+    fn default() -> Self {
+        Self {
+            semantic_weight: 0.6,
+            keyword_weight: 0.4,
+            min_final: 0.2,
+            semantic_floor: 0.4,
+            keyword_limit: 200,
+            semantic_limit: 50,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct HybridSearchService {
     db: PgPool,
     app_settings_service: Option<AppSettingsService>,
+    fusion: HybridFusionConfig,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -37,7 +61,14 @@ impl HybridSearchService {
         Self {
             db,
             app_settings_service: None,
+            fusion: HybridFusionConfig::default(),
         }
+    }
+
+    #[allow(dead_code)] // used by the gated RAG tuning/benchmark harnesses
+    pub fn with_fusion_config(mut self, fusion: HybridFusionConfig) -> Self {
+        self.fusion = fusion;
+        self
     }
 
     pub fn with_app_settings_service(mut self, svc: AppSettingsService) -> Self {
@@ -135,8 +166,9 @@ impl HybridSearchService {
         let filtered: Vec<_> = merged
             .into_iter()
             .filter(|(_, kw, sem, _)| {
-                let final_score = 0.6 * sem + 0.4 * kw;
-                if embedding.is_some() && final_score < 0.2 {
+                let final_score =
+                    self.fusion.semantic_weight * sem + self.fusion.keyword_weight * kw;
+                if embedding.is_some() && final_score < self.fusion.min_final {
                     return false;
                 }
                 true
@@ -201,8 +233,9 @@ impl HybridSearchService {
             "SELECT id as memo_id, content, tags, ai_summary, is_archived, diary_date, created_at, updated_at, revision_count
              FROM memos
              WHERE user_id = $1 AND is_deleted = false AND {}
-             LIMIT 200",
-            conditions.join(" AND ")
+             LIMIT {}",
+            conditions.join(" AND "),
+            self.fusion.keyword_limit
         );
 
         let mut q = sqlx::query_as::<_, HybridSearchResult>(&kw_sql)
@@ -236,7 +269,10 @@ impl HybridSearchService {
         end_ms: &Option<i64>,
         is_archived: &Option<bool>,
     ) -> Result<HashMap<Uuid, f64>, AppError> {
-        let mut conditions = vec!["(1.0 - (me.embedding <=> $2::vector)) >= 0.4".to_string()];
+        let mut conditions = vec![format!(
+            "(1.0 - (me.embedding <=> $2::vector)) >= {}",
+            self.fusion.semantic_floor
+        )];
         let mut param_start = 3;
         Self::build_filter_clauses(
             tags,
@@ -253,8 +289,9 @@ impl HybridSearchService {
              JOIN memo_embeddings me ON me.memo_id = m.id
              WHERE m.user_id = $1 AND m.is_deleted = false AND {}
              ORDER BY similarity DESC
-             LIMIT 50",
-            conditions.join(" AND ")
+             LIMIT {}",
+            conditions.join(" AND "),
+            self.fusion.semantic_limit
         );
 
         let mut q = sqlx::query_as::<_, SemanticRow>(&sem_sql)
@@ -323,7 +360,8 @@ impl HybridSearchService {
         let mut result: Vec<(HybridSearchResult, f64, f64, String, f64)> = merged
             .into_iter()
             .map(|(_id, (row, kw, sem))| {
-                let final_score = 0.6 * sem + 0.4 * kw;
+                let final_score =
+                    self.fusion.semantic_weight * sem + self.fusion.keyword_weight * kw;
                 let match_type = if kw > 0.0 && sem > 0.0 {
                     "hybrid".to_string()
                 } else if kw > 0.0 {

@@ -241,6 +241,23 @@ final = 0.55 * semantic
 - HybridSearch 在该语料上已经饱和，暂不为了“改而改”调整融合权重；下一步应在更大、更难的语料上验证 RRF/BM25。
 - RelatedMemos 的瓶颈是硬语义阈值，改为标签双通道后 recall/MRR/nDCG 显著提升，precision 也上升。
 
+### 6.3 参数调优实验
+
+为避免把默认值误称为“评测调参值”，补做了真实网格搜索：
+
+- 40 条 memo；14 条 tuning query + 14 条 holdout query；6 组 tuning related + 6 组 holdout related。
+- RelatedMemos：456 组权重/门控组合，按 tuning nDCG 选型。
+- HybridSearch：45 组融合权重/阈值，按 tuning nDCG 选型。
+
+| 配置                                         | holdout nDCG@5 | holdout Recall@5 | holdout MRR | holdout Precision@5 |
+| -------------------------------------------- | -------------: | ---------------: | ----------: | ------------------: |
+| 网格选型 0.40/0.10/0.50，门控 0.45/0.30/0.45 |          0.660 |            0.722 |       0.833 |               0.500 |
+| 当前默认 0.55/0.25/0.20，门控 0.55/0.50/0.35 |      **0.727** |        **0.944** |       0.722 |               0.444 |
+
+结论：网格选型在 tuning 集更高，但 holdout 上默认配置的 nDCG/recall 更好；选型配置用 MRR/precision 换取了召回。**保留默认权重与门控**。HybridSearch 的选型配置在 holdout 上与默认完全一致，保留 `0.6/0.4`。
+
+完整网格：`server/benchmarks/tuning_results.json`。
+
 ## 7. API 与状态
 
 ### 7.1 搜索

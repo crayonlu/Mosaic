@@ -3,24 +3,55 @@ use crate::models::{Memo, RelatedMemoContext};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-const RECENT_DAYS: i64 = 30;
-const MAX_CANDIDATES: i64 = 30;
 // A candidate is kept when it is either semantically close on its own, or it
 // shares enough tags to be related even when the embedding similarity is
 // moderate. The old hard 0.55 semantic floor dropped health/study pairs whose
 // embeddings sat just below the line.
-const MIN_SEMANTIC: f64 = 0.55;
-const MIN_TAG_OVERLAP: f64 = 0.50;
-const MIN_TAG_SEMANTIC: f64 = 0.35;
+#[derive(Clone, Copy, Debug)]
+pub struct MemoryScoringConfig {
+    pub semantic_weight: f64,
+    pub recency_weight: f64,
+    pub tag_weight: f64,
+    pub min_semantic: f64,
+    pub min_tag_overlap: f64,
+    pub min_tag_semantic: f64,
+    pub recent_days: i64,
+    pub max_candidates: i64,
+}
+
+impl Default for MemoryScoringConfig {
+    fn default() -> Self {
+        Self {
+            semantic_weight: 0.55,
+            recency_weight: 0.25,
+            tag_weight: 0.20,
+            min_semantic: 0.55,
+            min_tag_overlap: 0.50,
+            min_tag_semantic: 0.35,
+            recent_days: 30,
+            max_candidates: 30,
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct MemoryRetrievalService {
     pool: PgPool,
+    scoring: MemoryScoringConfig,
 }
 
 impl MemoryRetrievalService {
     pub fn new(pool: PgPool) -> Self {
-        Self { pool }
+        Self {
+            pool,
+            scoring: MemoryScoringConfig::default(),
+        }
+    }
+
+    #[allow(dead_code)] // used by the gated RAG tuning/benchmark harnesses
+    pub fn with_scoring(mut self, scoring: MemoryScoringConfig) -> Self {
+        self.scoring = scoring;
+        self
     }
 
     pub async fn retrieve_related_memos(
@@ -32,7 +63,7 @@ impl MemoryRetrievalService {
         let anchor_tags: Vec<String> =
             serde_json::from_value(anchor_memo.tags.clone()).unwrap_or_default();
         let now_ms = chrono::Utc::now().timestamp_millis();
-        let recent_cutoff = now_ms - RECENT_DAYS * 86_400_000;
+        let recent_cutoff = now_ms - self.scoring.recent_days * 86_400_000;
 
         #[derive(sqlx::FromRow)]
         struct CandidateRow {
@@ -65,7 +96,7 @@ impl MemoryRetrievalService {
         .bind(user_id)
         .bind(anchor_memo.id)
         .bind(recent_cutoff)
-        .bind(MAX_CANDIDATES)
+        .bind(self.scoring.max_candidates)
         .fetch_all(&self.pool)
         .await
         .map_err(AppError::Database)?;
@@ -89,13 +120,16 @@ impl MemoryRetrievalService {
                     overlap as f64 / anchor_tags.len().max(candidate_tags.len()) as f64
                 };
 
-                let semantically_close = semantic >= MIN_SEMANTIC;
-                let tag_related = tag_overlap >= MIN_TAG_OVERLAP && semantic >= MIN_TAG_SEMANTIC;
+                let semantically_close = semantic >= self.scoring.min_semantic;
+                let tag_related = tag_overlap >= self.scoring.min_tag_overlap
+                    && semantic >= self.scoring.min_tag_semantic;
                 if !semantically_close && !tag_related {
                     return None;
                 }
 
-                let final_score = 0.55 * semantic + 0.25 * recency + 0.20 * tag_overlap;
+                let final_score = self.scoring.semantic_weight * semantic
+                    + self.scoring.recency_weight * recency
+                    + self.scoring.tag_weight * tag_overlap;
 
                 let mut reasons = Vec::new();
                 if semantic > 0.3 {

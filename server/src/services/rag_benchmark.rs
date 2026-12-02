@@ -11,12 +11,13 @@
 //!   RAG_EMBEDDING_API_KEY=... RAG_EMBEDDING_MODEL=... \
 //!   RAG_BENCHMARK_OUT=/path/benchmark.json cargo test rag_benchmark -- --nocapture
 
-use super::{HybridSearchService, MemoryRetrievalService};
+use super::{HybridFusionConfig, HybridSearchService, MemoryRetrievalService, MemoryScoringConfig};
 use crate::database;
 use crate::models::Memo;
 use pgvector::Vector;
 use serde_json::{json, Value};
 use sqlx::PgPool;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 struct SeedMemo {
@@ -126,6 +127,106 @@ const SEEDS: &[SeedMemo] = &[
         tags: &["reading", "history"],
         summary: "枪炮病菌与钢铁读书笔记",
     },
+    SeedMemo {
+        content: "今天面试了一家公司，聊了分布式系统和数据库索引的设计。",
+        tags: &["work", "interview"],
+        summary: "分布式系统与数据库索引面试",
+    },
+    SeedMemo {
+        content: "周末去爬香山，红叶很美，但人非常多，排队坐缆车。",
+        tags: &["travel", "beijing"],
+        summary: "香山红叶爬山",
+    },
+    SeedMemo {
+        content: "学习 Go 的 goroutine 和 channel，理解了 CSP 并发模型。",
+        tags: &["study", "go"],
+        summary: "Go 并发模型学习",
+    },
+    SeedMemo {
+        content: "晚上做了番茄牛腩，炖了两个小时，味道很浓。",
+        tags: &["life", "cooking"],
+        summary: "番茄牛腩做法",
+    },
+    SeedMemo {
+        content: "看了一部悬疑剧《漫长的季节》，结局很震撼。",
+        tags: &["movie", "mystery"],
+        summary: "漫长的季节结局",
+    },
+    SeedMemo {
+        content: "牙医复诊，补牙后牙齿有点酸，医生说过几天会好。",
+        tags: &["health", "dentist"],
+        summary: "补牙后牙齿酸",
+    },
+    SeedMemo {
+        content: "和同事讨论 RAG 的 rerank 和 RRF，准备做离线评测。",
+        tags: &["work", "rag"],
+        summary: "RAG rerank 与 RRF 离线评测",
+    },
+    SeedMemo {
+        content: "买了新的跑鞋，准备下周参加半程马拉松。",
+        tags: &["health", "running"],
+        summary: "半程马拉松跑鞋",
+    },
+    SeedMemo {
+        content: "读《置身事内》，理解地方政府和土地财政的关系。",
+        tags: &["reading", "economics"],
+        summary: "置身事内与土地财政",
+    },
+    SeedMemo {
+        content: "去大阪旅行，吃了章鱼烧和拉面，逛了心斋桥。",
+        tags: &["travel", "japan"],
+        summary: "大阪旅行美食",
+    },
+    SeedMemo {
+        content: "调试 Python 的 asyncio 任务取消，踩了取消传播的坑。",
+        tags: &["study", "python"],
+        summary: "asyncio 任务取消",
+    },
+    SeedMemo {
+        content: "公司团建去露营，晚上看了星星，还玩了桌游。",
+        tags: &["work", "life"],
+        summary: "公司团建露营",
+    },
+    SeedMemo {
+        content: "感冒发烧，去社区医院开了药，医生让多休息。",
+        tags: &["health"],
+        summary: "感冒发烧看医生",
+    },
+    SeedMemo {
+        content: "学习 PostgreSQL 的 EXPLAIN ANALYZE，优化了几个慢查询。",
+        tags: &["study", "database"],
+        summary: "PostgreSQL 慢查询优化",
+    },
+    SeedMemo {
+        content: "看科幻小说《三体》，黑暗森林法则很震撼。",
+        tags: &["reading", "scifi"],
+        summary: "三体黑暗森林",
+    },
+    SeedMemo {
+        content: "周末在家整理房间，扔了很多旧东西。",
+        tags: &["life"],
+        summary: "周末整理房间",
+    },
+    SeedMemo {
+        content: "写了一个 Rust CLI 工具，用 clap 解析命令行参数。",
+        tags: &["study", "rust"],
+        summary: "Rust CLI clap",
+    },
+    SeedMemo {
+        content: "去京都看樱花，哲学之道人很多，但景色很美。",
+        tags: &["travel", "japan"],
+        summary: "京都哲学之道樱花",
+    },
+    SeedMemo {
+        content: "和女朋友去看电影，买了爆米花和可乐。",
+        tags: &["relationship", "movie"],
+        summary: "和女朋友看电影",
+    },
+    SeedMemo {
+        content: "复盘 RAG 检索的召回率和 MRR，准备调权重。",
+        tags: &["work", "rag"],
+        summary: "RAG 召回率与 MRR 复盘",
+    },
 ];
 
 struct QueryCase {
@@ -201,6 +302,178 @@ const RELATED_CASES: &[RelatedCase] = &[
     RelatedCase {
         anchor: 2,
         expected: &[7, 12],
+    },
+];
+
+const TUNING_QUERIES: &[QueryCase] = &[
+    QueryCase {
+        query: "牙疼要看什么医生",
+        expected: &[0],
+    },
+    QueryCase {
+        query: "西湖骑行拍照",
+        expected: &[1],
+    },
+    QueryCase {
+        query: "Rust 所有权和生命周期",
+        expected: &[2],
+    },
+    QueryCase {
+        query: "忘记纪念日惹女朋友生气",
+        expected: &[3],
+    },
+    QueryCase {
+        query: "pgvector 混合检索分数融合",
+        expected: &[4, 10],
+    },
+    QueryCase {
+        query: "人类简史 认知革命",
+        expected: &[5],
+    },
+    QueryCase {
+        query: "跑步配速 膝盖疼",
+        expected: &[6],
+    },
+    QueryCase {
+        query: "FastAPI 跨域 CORS",
+        expected: &[7],
+    },
+    QueryCase {
+        query: "京都樱花季旅行",
+        expected: &[11],
+    },
+    QueryCase {
+        query: "科幻电影 视觉效果",
+        expected: &[9],
+    },
+    QueryCase {
+        query: "香山红叶爬山",
+        expected: &[21],
+    },
+    QueryCase {
+        query: "goroutine channel 并发",
+        expected: &[22],
+    },
+    QueryCase {
+        query: "补牙后牙齿酸",
+        expected: &[25],
+    },
+    QueryCase {
+        query: "RRF rerank 离线评测",
+        expected: &[26, 39],
+    },
+];
+
+const HELDOUT_QUERIES: &[QueryCase] = &[
+    QueryCase {
+        query: "分布式系统面试",
+        expected: &[20],
+    },
+    QueryCase {
+        query: "番茄牛腩怎么做",
+        expected: &[23],
+    },
+    QueryCase {
+        query: "漫长的季节结局",
+        expected: &[24],
+    },
+    QueryCase {
+        query: "半程马拉松跑鞋",
+        expected: &[27],
+    },
+    QueryCase {
+        query: "土地财政 地方政府",
+        expected: &[28],
+    },
+    QueryCase {
+        query: "大阪章鱼烧拉面",
+        expected: &[29],
+    },
+    QueryCase {
+        query: "asyncio 任务取消",
+        expected: &[30],
+    },
+    QueryCase {
+        query: "PostgreSQL 慢查询 EXPLAIN",
+        expected: &[33],
+    },
+    QueryCase {
+        query: "三体 黑暗森林",
+        expected: &[34],
+    },
+    QueryCase {
+        query: "Rust CLI clap",
+        expected: &[36],
+    },
+    QueryCase {
+        query: "京都哲学之道樱花",
+        expected: &[37],
+    },
+    QueryCase {
+        query: "感冒发烧 社区医院",
+        expected: &[32],
+    },
+    QueryCase {
+        query: "和女朋友看电影",
+        expected: &[38],
+    },
+    QueryCase {
+        query: "RAG 召回率 MRR 调权重",
+        expected: &[39],
+    },
+];
+
+const TUNING_RELATED: &[RelatedCase] = &[
+    RelatedCase {
+        anchor: 4,
+        expected: &[10, 13],
+    },
+    RelatedCase {
+        anchor: 0,
+        expected: &[6, 14],
+    },
+    RelatedCase {
+        anchor: 1,
+        expected: &[11, 15],
+    },
+    RelatedCase {
+        anchor: 2,
+        expected: &[7, 12],
+    },
+    RelatedCase {
+        anchor: 20,
+        expected: &[33],
+    },
+    RelatedCase {
+        anchor: 26,
+        expected: &[39],
+    },
+];
+
+const HELDOUT_RELATED: &[RelatedCase] = &[
+    RelatedCase {
+        anchor: 21,
+        expected: &[29, 37],
+    },
+    RelatedCase {
+        anchor: 22,
+        expected: &[30, 36],
+    },
+    RelatedCase {
+        anchor: 25,
+        expected: &[27, 32],
+    },
+    RelatedCase {
+        anchor: 28,
+        expected: &[5, 34],
+    },
+    RelatedCase {
+        anchor: 30,
+        expected: &[7, 22, 36],
+    },
+    RelatedCase {
+        anchor: 37,
+        expected: &[11, 29],
     },
 ];
 
@@ -590,4 +863,319 @@ async fn related_memos_include_expected() {
             );
         }
     }
+}
+
+#[derive(Clone, Copy, Default)]
+struct Aggregate {
+    recall: f64,
+    precision: f64,
+    mrr: f64,
+    ndcg: f64,
+    count: usize,
+}
+
+impl Aggregate {
+    fn add(&mut self, values: (Option<usize>, f64, f64, f64, f64)) {
+        self.recall += values.1;
+        self.precision += values.2;
+        self.mrr += values.3;
+        self.ndcg += values.4;
+        self.count += 1;
+    }
+
+    fn finish(self) -> Self {
+        if self.count == 0 {
+            return self;
+        }
+        let count = self.count as f64;
+        Self {
+            recall: self.recall / count,
+            precision: self.precision / count,
+            mrr: self.mrr / count,
+            ndcg: self.ndcg / count,
+            count: self.count,
+        }
+    }
+
+    fn json(&self) -> Value {
+        json!({
+            "count": self.count,
+            "recallAt5": self.recall,
+            "precisionAt5": self.precision,
+            "mrr": self.mrr,
+            "ndcgAt5": self.ndcg,
+        })
+    }
+}
+
+fn memory_config_json(config: &MemoryScoringConfig) -> Value {
+    json!({
+        "semanticWeight": config.semantic_weight,
+        "recencyWeight": config.recency_weight,
+        "tagWeight": config.tag_weight,
+        "minSemantic": config.min_semantic,
+        "minTagOverlap": config.min_tag_overlap,
+        "minTagSemantic": config.min_tag_semantic,
+    })
+}
+
+fn hybrid_config_json(config: &HybridFusionConfig) -> Value {
+    json!({
+        "semanticWeight": config.semantic_weight,
+        "keywordWeight": config.keyword_weight,
+        "minFinal": config.min_final,
+        "semanticFloor": config.semantic_floor,
+        "keywordLimit": config.keyword_limit,
+        "semanticLimit": config.semantic_limit,
+    })
+}
+
+async fn eval_memory_cases(
+    service: &MemoryRetrievalService,
+    user_id: Uuid,
+    memos: &[(Uuid, Memo)],
+    cases: &[RelatedCase],
+) -> Aggregate {
+    let mut aggregate = Aggregate::default();
+    for case in cases {
+        let anchor = &memos[case.anchor].1;
+        let contexts = service
+            .retrieve_related_memos(user_id, anchor, 5)
+            .await
+            .expect("related retrieval");
+        let expected: Vec<Uuid> = case.expected.iter().map(|index| memos[*index].0).collect();
+        let ids: Vec<Uuid> = contexts.iter().map(|context| context.memo_id).collect();
+        aggregate.add(metrics(&ids, &expected, 5));
+    }
+    aggregate.finish()
+}
+
+async fn eval_hybrid_cases(
+    service: &HybridSearchService,
+    user_id: Uuid,
+    memos: &[(Uuid, Memo)],
+    cases: &[QueryCase],
+    embeddings: &HashMap<String, Vec<f32>>,
+) -> Aggregate {
+    let mut aggregate = Aggregate::default();
+    for case in cases {
+        let embedding = embeddings
+            .get(case.query)
+            .expect("query embedding was precomputed")
+            .clone();
+        let (results, _total) = service
+            .search(
+                user_id,
+                case.query,
+                None,
+                None,
+                None,
+                None,
+                1,
+                10,
+                Some(embedding),
+            )
+            .await
+            .expect("hybrid search");
+        let expected: Vec<Uuid> = case.expected.iter().map(|index| memos[*index].0).collect();
+        let ids = returned_ids(&results);
+        aggregate.add(metrics(&ids, &expected, 5));
+    }
+    aggregate.finish()
+}
+
+async fn query_embeddings(
+    env: &Env,
+    queries: &[&str],
+) -> Result<HashMap<String, Vec<f32>>, String> {
+    let client = reqwest::Client::new();
+    let mut map = HashMap::new();
+    for query in queries {
+        map.insert((*query).to_string(), embed(&client, env, query).await?);
+    }
+    Ok(map)
+}
+
+#[tokio::test]
+async fn rag_tuning() {
+    let Some(env) = env() else {
+        eprintln!("skipping rag_tuning: env not set");
+        return;
+    };
+    let pool = database::create_pool(&env.db_url)
+        .await
+        .expect("connect test database");
+    database::run_migrations(&pool)
+        .await
+        .expect("run migrations");
+    let (user_id, memos) = seed(&pool, &env, "rag-tuning-user")
+        .await
+        .expect("seed tuning corpus");
+
+    let mut all_queries: Vec<&str> = TUNING_QUERIES.iter().map(|case| case.query).collect();
+    all_queries.extend(HELDOUT_QUERIES.iter().map(|case| case.query));
+    let embeddings = query_embeddings(&env, &all_queries)
+        .await
+        .expect("embed tuning queries");
+
+    // Memory scoring grid. Weights are normalised so tag weight is the
+    // remainder; configurations with a negative tag weight are skipped.
+    let mut memory_results: Vec<(MemoryScoringConfig, Aggregate)> = Vec::new();
+    for semantic_weight in [0.40_f64, 0.50, 0.55, 0.60, 0.70] {
+        for recency_weight in [0.10_f64, 0.20, 0.25, 0.30] {
+            let tag_weight = 1.0 - semantic_weight - recency_weight;
+            if tag_weight < 0.05 {
+                continue;
+            }
+            for min_semantic in [0.45_f64, 0.50, 0.55, 0.60] {
+                for min_tag_overlap in [0.30_f64, 0.50] {
+                    for min_tag_semantic in [0.25_f64, 0.35, 0.45] {
+                        let config = MemoryScoringConfig {
+                            semantic_weight,
+                            recency_weight,
+                            tag_weight,
+                            min_semantic,
+                            min_tag_overlap,
+                            min_tag_semantic,
+                            recent_days: 30,
+                            max_candidates: 30,
+                        };
+                        let service =
+                            MemoryRetrievalService::new(pool.clone()).with_scoring(config);
+                        let tuning =
+                            eval_memory_cases(&service, user_id, &memos, TUNING_RELATED).await;
+                        memory_results.push((config, tuning));
+                    }
+                }
+            }
+        }
+    }
+    memory_results.sort_by(|a, b| {
+        b.1.ndcg
+            .partial_cmp(&a.1.ndcg)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(
+                b.1.mrr
+                    .partial_cmp(&a.1.mrr)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+            .then(
+                b.1.precision
+                    .partial_cmp(&a.1.precision)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+    });
+    let best_memory = memory_results[0].0;
+    let best_memory_service = MemoryRetrievalService::new(pool.clone()).with_scoring(best_memory);
+    let memory_tuning =
+        eval_memory_cases(&best_memory_service, user_id, &memos, TUNING_RELATED).await;
+    let memory_holdout =
+        eval_memory_cases(&best_memory_service, user_id, &memos, HELDOUT_RELATED).await;
+    let baseline_memory = MemoryRetrievalService::new(pool.clone());
+    let baseline_memory_holdout =
+        eval_memory_cases(&baseline_memory, user_id, &memos, HELDOUT_RELATED).await;
+    let memory_grid: Vec<Value> = memory_results
+        .iter()
+        .map(|(config, tuning)| {
+            json!({"config": memory_config_json(config), "tuning": tuning.json()})
+        })
+        .collect();
+
+    // Hybrid fusion grid. Limits are fixed; the benchmark is saturated, so
+    // this mostly documents sensitivity rather than picking a new default.
+    let mut hybrid_results: Vec<(HybridFusionConfig, Aggregate)> = Vec::new();
+    for semantic_weight in [0.4_f64, 0.5, 0.6, 0.7, 0.8] {
+        for min_final in [0.15_f64, 0.20, 0.25] {
+            for semantic_floor in [0.30_f64, 0.40, 0.50] {
+                let config = HybridFusionConfig {
+                    semantic_weight,
+                    keyword_weight: 1.0 - semantic_weight,
+                    min_final,
+                    semantic_floor,
+                    keyword_limit: 200,
+                    semantic_limit: 50,
+                };
+                let service = HybridSearchService::new(pool.clone()).with_fusion_config(config);
+                let tuning =
+                    eval_hybrid_cases(&service, user_id, &memos, TUNING_QUERIES, &embeddings).await;
+                hybrid_results.push((config, tuning));
+            }
+        }
+    }
+    hybrid_results.sort_by(|a, b| {
+        b.1.ndcg
+            .partial_cmp(&a.1.ndcg)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(
+                b.1.mrr
+                    .partial_cmp(&a.1.mrr)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+    });
+    let best_hybrid = hybrid_results[0].0;
+    let best_hybrid_service =
+        HybridSearchService::new(pool.clone()).with_fusion_config(best_hybrid);
+    let hybrid_tuning = eval_hybrid_cases(
+        &best_hybrid_service,
+        user_id,
+        &memos,
+        TUNING_QUERIES,
+        &embeddings,
+    )
+    .await;
+    let hybrid_holdout = eval_hybrid_cases(
+        &best_hybrid_service,
+        user_id,
+        &memos,
+        HELDOUT_QUERIES,
+        &embeddings,
+    )
+    .await;
+    let baseline_hybrid = HybridSearchService::new(pool.clone());
+    let baseline_hybrid_holdout = eval_hybrid_cases(
+        &baseline_hybrid,
+        user_id,
+        &memos,
+        HELDOUT_QUERIES,
+        &embeddings,
+    )
+    .await;
+    let hybrid_grid: Vec<Value> = hybrid_results
+        .iter()
+        .map(|(config, tuning)| {
+            json!({"config": hybrid_config_json(config), "tuning": tuning.json()})
+        })
+        .collect();
+
+    let report = json!({
+        "generatedAt": chrono::Utc::now().to_rfc3339(),
+        "dataset": {
+            "memoCount": SEEDS.len(),
+            "tuningQueries": TUNING_QUERIES.len(),
+            "holdoutQueries": HELDOUT_QUERIES.len(),
+            "tuningRelated": TUNING_RELATED.len(),
+            "holdoutRelated": HELDOUT_RELATED.len(),
+        },
+        "memory": {
+            "gridSize": memory_results.len(),
+            "grid": memory_grid,
+            "selected": memory_config_json(&best_memory),
+            "tuning": memory_tuning.json(),
+            "holdout": memory_holdout.json(),
+            "baselineHoldout": baseline_memory_holdout.json(),
+        },
+        "hybrid": {
+            "gridSize": hybrid_results.len(),
+            "grid": hybrid_grid,
+            "selected": hybrid_config_json(&best_hybrid),
+            "tuning": hybrid_tuning.json(),
+            "holdout": hybrid_holdout.json(),
+            "baselineHoldout": baseline_hybrid_holdout.json(),
+        },
+    });
+    let encoded = serde_json::to_string_pretty(&report).expect("serialize tuning report");
+    if let Ok(path) = std::env::var("RAG_TUNING_OUT") {
+        std::fs::write(&path, &encoded).expect("write tuning report");
+    }
+    println!("{encoded}");
 }

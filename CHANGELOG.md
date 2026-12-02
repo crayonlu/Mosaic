@@ -67,16 +67,16 @@ cargo test rag_ -- --nocapture --test-threads=1
 
 ### 5. Before / After
 
-| 服务 | 指标 | Before | After | 变化 |
-| --- | --- | ---: | ---: | --- |
-| HybridSearch | Recall@5 | 1.000 | 1.000 | 中性（已饱和） |
-| HybridSearch | Precision@5 | 0.800 | 0.800 | 中性 |
-| HybridSearch | MRR | 1.000 | 1.000 | 中性 |
-| HybridSearch | nDCG@5 | 1.000 | 1.000 | 中性 |
-| RelatedMemos | Recall@5 | 0.500 | **1.000** | +0.500 |
-| RelatedMemos | Precision@5 | 0.625 | **0.750** | +0.125 |
-| RelatedMemos | MRR | 0.750 | **1.000** | +0.250 |
-| RelatedMemos | nDCG@5 | 0.557 | **1.000** | +0.443 |
+| 服务         | 指标        | Before |     After | 变化           |
+| ------------ | ----------- | -----: | --------: | -------------- |
+| HybridSearch | Recall@5    |  1.000 |     1.000 | 中性（已饱和） |
+| HybridSearch | Precision@5 |  0.800 |     0.800 | 中性           |
+| HybridSearch | MRR         |  1.000 |     1.000 | 中性           |
+| HybridSearch | nDCG@5      |  1.000 |     1.000 | 中性           |
+| RelatedMemos | Recall@5    |  0.500 | **1.000** | +0.500         |
+| RelatedMemos | Precision@5 |  0.625 | **0.750** | +0.125         |
+| RelatedMemos | MRR         |  0.750 | **1.000** | +0.250         |
+| RelatedMemos | nDCG@5      |  0.557 | **1.000** | +0.443         |
 
 逐条结果（related）：
 
@@ -87,7 +87,28 @@ cargo test rag_ -- --nocapture --test-threads=1
 
 HybridSearch 在 20 条 memo / 10 条 query 的集合上已经满分，因此本次不为了“改而改”去动融合权重；它保留现状，并在第 6 节列为后续可在大规模语料上验证的优化方向。
 
-### 6. 应用的优化
+#### 5.1 参数调优实验（2026-12-02）
+
+为了避免把“继承默认值”说成“评测调参值”，补做了一轮真实网格搜索：
+
+- 数据集扩充到 **40 条 memo**；**14 条 tuning query + 14 条 holdout query**；**6 组 tuning related + 6 组 holdout related**。
+- RelatedMemos 网格：**456 组**配置，覆盖 `semantic/recency/tag` 权重和 `minSemantic/minTagOverlap/minTagSemantic` 门控；按 tuning nDCG 选型。
+- HybridSearch 网格：**45 组**融合权重/阈值；按 tuning nDCG 选型。
+
+RelatedMemos 的关键结果：
+
+| 配置                                          | tuning nDCG@5 | holdout nDCG@5 | holdout Recall@5 | holdout MRR | holdout Precision@5 |
+| --------------------------------------------- | ------------: | -------------: | ---------------: | ----------: | ------------------: |
+| 网格选型：0.40/0.10/0.50，门控 0.45/0.30/0.45 |         0.607 |          0.660 |            0.722 |       0.833 |               0.500 |
+| 当前默认：0.55/0.25/0.20，门控 0.55/0.50/0.35 |             — |      **0.727** |        **0.944** |       0.722 |               0.444 |
+
+结论：网格选型在 tuning 上更高，但 **holdout 上默认配置的 nDCG 和 recall 更好**；选型配置只是用 MRR/precision 换取了召回（漏掉约 22% 的相关记忆）。因此**保留现有默认值**，这是评测后的取舍，不是拍脑袋。
+
+HybridSearch：选型配置（0.4/0.6，minFinal 0.15，floor 0.30）在 holdout 上与默认完全一致（Recall 1.0 / nDCG 1.0 / MRR 1.0 / Precision 0.860），保留默认 `0.6/0.4`，并记录为中性结果。
+
+完整网格与原始指标：`server/benchmarks/tuning_results.json`。
+
+## 6. 应用的优化
 
 **问题定位**：related-memo 的硬阈值 `semantic >= 0.55` 会丢掉标签高度相关、但 embedding 相似度略低的记录。例如：
 

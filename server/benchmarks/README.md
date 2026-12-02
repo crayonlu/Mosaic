@@ -10,6 +10,9 @@ These files are the checked-in evidence for the RAG optimization described in
 - `rag_unit_tests.txt` — output of `cargo test rag_ -- --nocapture --test-threads=1`
   against a disposable Postgres+pgvector database with real
   `qwen/qwen3-embedding-8b` embeddings.
+- `tuning_results.json` — full 456-config RelatedMemos grid and 45-config
+  HybridSearch grid with tuning/holdout metrics; the current defaults were
+  retained because the tuning-selected config did not beat them on holdout.
 
 The corpus, ground-truth queries, and metrics implementation live in
 `server/src/services/rag_benchmark.rs`. To reproduce, start a disposable

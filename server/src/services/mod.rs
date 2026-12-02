@@ -32,11 +32,13 @@ pub use bot_service::BotService;
 pub use cache_headers::CacheHeaders;
 pub use clip_service::ClipService;
 pub use diary_service::DiaryService;
-pub use hybrid_search_service::HybridSearchService;
+#[allow(unused_imports)]
+pub use hybrid_search_service::{HybridFusionConfig, HybridSearchService};
 pub use image_processor::ImageProcessor;
 pub use memo_service::MemoService;
 pub use memory_embedding_service::MemoryEmbeddingService;
-pub use memory_retrieval_service::MemoryRetrievalService;
+#[allow(unused_imports)]
+pub use memory_retrieval_service::{MemoryRetrievalService, MemoryScoringConfig};
 pub use resource_service::ResourceService;
 pub use server_ai_config_service::ServerAiConfigService;
 pub use stats_service::StatsService;
