@@ -122,4 +122,4 @@ Rust `MemoryRetrievalService` 与 Go `RankCandidates` 同步实现该门控，�
 - **iOS Apple Developer Program**：外部账号与审核流程，非代码问题。
 - **移动端自动化测试覆盖**：仍需补齐。
 - **混合检索进一步优化**：当前 benchmark 已满分，未改融合；在更大语料上应评估 BM25/trigram 词法打分 + RRF（k=60）、分数归一化、cross-encoder rerank、以及 small-to-big chunking。
-- **生产 Go 的相关记忆门控**已改代码与测试，但需随下一次服务端镜像发布生效；本次只即时修复了 DNS 并部署了 v1.1.0。
+- **生产 Go 的相关记忆门控**已改代码与测试，并已于 2026-12-02 随 `latest` 镜像部署（digest `sha256:ed52d623ac220d5c80e7c0860ad59bef160c07d998c2eacc67bcf75a6467ad85`）；部署后新建 memo 的 6 个 bot 回复全部 `completed`，embedding 4096 维，日志无错误。
