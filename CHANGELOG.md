@@ -107,7 +107,9 @@ keep = semantic >= 0.55
 
 Rust `MemoryRetrievalService` 与 Go `RankCandidates` 同步实现该门控，保证参考实现与生产逻辑一致。该优化不需要 schema 变更或新索引。
 
-### 7. 验证
+#- 技术方案：`docs/rag-technical-design.md`（总体架构、索引/查询链路、benchmark 方法、优化路线图）。
+
+## 7. 验证
 
 - **Rust**：`cargo test` 通过（10 passed, 0 failed）；新增 `rag_benchmark`、`hybrid_search_returns_expected_memos`、`related_memos_include_expected`。
 - **Go**：`go test ./...` 全部包通过；新增 `TestRankCandidatesKeepsTagRelatedBelowSemanticFloor`，覆盖“标签相关但语义低于 0.55 仍保留、无关记录不保留”。
