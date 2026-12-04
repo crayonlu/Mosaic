@@ -101,7 +101,7 @@ async fn main() -> anyhow::Result<()> {
     .with_user_ai_config_service(user_ai_config_service.clone());
 
     let bot_service = BotService::new(pool.clone(), storage.clone())
-        .with_memory_context_service(bot_memory_context_service)
+        .with_memory_context_service(bot_memory_context_service.clone())
         .with_user_ai_config_service(user_ai_config_service.clone())
         .with_app_settings_service(app_settings_service.clone());
     let memo_service = MemoService::new(pool.clone())
@@ -166,6 +166,7 @@ async fn main() -> anyhow::Result<()> {
             .app_data(web::Data::new(diary_service.clone()))
             .app_data(web::Data::new(stats_service.clone()))
             .app_data(web::Data::new(bot_service.clone()))
+            .app_data(web::Data::new(bot_memory_context_service.clone()))
             .app_data(web::Data::new(sync_service.clone()))
             .app_data(web::Data::new(ai_client.clone()))
             .app_data(web::Data::new(server_ai_config_service.clone()))

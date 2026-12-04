@@ -1,5 +1,6 @@
 use crate::middleware::get_user_id;
-use crate::models::MemoryStatsResponse;
+use crate::models::{Memo, MemoryStatsResponse};
+use crate::services::BotMemoryContextService;
 use actix_web::{web, HttpRequest, HttpResponse};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -145,9 +146,26 @@ pub(crate) struct ContextQuery {
 #[serde(rename_all = "camelCase")]
 struct MemoryContextResponse {
     retrieved_memos: Vec<RetrievedMemoItem>,
+    similar_memos: Vec<RetrievedMemoItem>,
+    debug: MemoryDebugItem,
 }
 
+/// What the per-memo contexts map carries: the recorded retrieval only.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MemoryRetrievedResponse {
+    retrieved_memos: Vec<RetrievedMemoItem>,
+}
+
+#[derive(Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct MemoryDebugItem {
+    candidate_count: usize,
+    retrieved_memo_ids: Vec<Uuid>,
+    prompt_chars: usize,
+}
+
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct RetrievedMemoItem {
     id: Uuid,
@@ -160,6 +178,7 @@ struct RetrievedMemoItem {
 pub async fn get_memory_context(
     req: HttpRequest,
     pool: web::Data<PgPool>,
+    memory_context_service: web::Data<BotMemoryContextService>,
     query: web::Query<ContextQuery>,
 ) -> HttpResponse {
     let user_id = match get_user_id(&req) {
@@ -171,8 +190,48 @@ pub async fn get_memory_context(
         Err(_) => return HttpResponse::BadRequest().finish(),
     };
 
+    // The live retrieval the debug endpoint reports alongside the recorded log.
+    let assembled = match sqlx::query_as::<_, Memo>(
+        "SELECT id, user_id, content, tags, is_archived, is_deleted, diary_date, ai_summary,
+                created_at, updated_at, revision_count
+         FROM memos WHERE id = $1 AND user_id = $2 AND is_deleted = FALSE",
+    )
+    .bind(query.memo_id)
+    .bind(user_uuid)
+    .fetch_optional(pool.get_ref())
+    .await
+    {
+        Ok(Some(memo)) => memory_context_service.build_for_memo(&memo).await.ok(),
+        _ => None,
+    };
+    let similar_memos: Vec<RetrievedMemoItem> = assembled
+        .as_ref()
+        .map(|ctx| {
+            ctx.similar_memos
+                .iter()
+                .map(|memo| RetrievedMemoItem {
+                    id: memo.memo_id,
+                    excerpt: memo.summary_excerpt.clone(),
+                    score: memo.relevance_score,
+                    reason: memo.reason.clone(),
+                    created_at: memo.created_at,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let debug = assembled
+        .as_ref()
+        .map(|ctx| MemoryDebugItem {
+            candidate_count: ctx.debug.candidate_count,
+            retrieved_memo_ids: ctx.debug.retrieved_memo_ids.clone(),
+            prompt_chars: ctx.debug.prompt_chars,
+        })
+        .unwrap_or_default();
+
     let empty = MemoryContextResponse {
         retrieved_memos: vec![],
+        similar_memos: similar_memos.clone(),
+        debug: debug.clone(),
     };
 
     #[derive(sqlx::FromRow)]
@@ -269,7 +328,11 @@ pub async fn get_memory_context(
         retrieved_memos.truncate(limit);
     }
 
-    HttpResponse::Ok().json(MemoryContextResponse { retrieved_memos })
+    HttpResponse::Ok().json(MemoryContextResponse {
+        retrieved_memos,
+        similar_memos,
+        debug,
+    })
 }
 
 /// Consolidated endpoint: returns memory context for ALL bots that replied to a memo.
@@ -281,7 +344,7 @@ pub(crate) struct MemoContextsQuery {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MemoContextsResponse {
-    contexts: std::collections::HashMap<String, MemoryContextResponse>,
+    contexts: std::collections::HashMap<String, MemoryRetrievedResponse>,
 }
 
 pub async fn get_memo_memory_contexts(
@@ -325,8 +388,8 @@ pub async fn get_memo_memory_contexts(
         }
     };
 
-    let limit = query.limit.unwrap_or(10);
-    let mut contexts: std::collections::HashMap<String, MemoryContextResponse> =
+    let limit = query.limit;
+    let mut contexts: std::collections::HashMap<String, MemoryRetrievedResponse> =
         std::collections::HashMap::new();
 
     for row in rows {
@@ -393,11 +456,13 @@ pub async fn get_memo_memory_contexts(
                 .partial_cmp(&a.score)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        retrieved_memos.truncate(limit);
+        if let Some(limit) = limit {
+            retrieved_memos.truncate(limit);
+        }
 
         contexts.insert(
             row.bot_id.to_string(),
-            MemoryContextResponse { retrieved_memos },
+            MemoryRetrievedResponse { retrieved_memos },
         );
     }
 

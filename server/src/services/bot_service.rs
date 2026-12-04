@@ -329,6 +329,9 @@ impl BotService {
             user_question: Option<String>,
             revision_number: Option<i32>,
             created_at: i64,
+            status: String,
+            error_message: Option<String>,
+            client_request_id: Option<Uuid>,
             bot_name: String,
             bot_avatar_url: Option<String>,
         }
@@ -336,6 +339,7 @@ impl BotService {
         let rows = sqlx::query_as::<_, ReplyRow>(
             "SELECT br.id, br.memo_id, br.bot_id, br.content, br.thinking_content, br.parent_reply_id,
                     br.user_question, br.revision_number, br.created_at,
+                    br.status, br.error_message, br.client_request_id,
                     b.name as bot_name, b.avatar_url as bot_avatar_url
              FROM bot_replies br
              JOIN bots b ON b.id = br.bot_id
@@ -413,6 +417,9 @@ impl BotService {
                 user_question: r.user_question,
                 revision_number: r.revision_number,
                 created_at: r.created_at,
+                status: r.status,
+                error_message: r.error_message,
+                client_request_id: r.client_request_id,
                 children: vec![],
             })
             .collect();
@@ -887,6 +894,9 @@ impl BotService {
             user_question: Some(req.question),
             revision_number: Some(revision_number),
             created_at: now,
+            status: "completed".to_string(),
+            error_message: None,
+            client_request_id: None,
             children: vec![],
             thread_count: thread.replies.len() as i64 + 1,
             latest_reply_id: new_id,
