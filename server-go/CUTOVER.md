@@ -6,11 +6,26 @@ bookkeeping step. No schema change and no data migration are involved.
 
 ## Status
 
-Cutover is complete. The Go server (built from `server-go/Dockerfile`) is the
-production backend, currently deployed as `server-v1.1.5`. The Rust server in
-`server/` is retained as a reference implementation and as the rollback target;
-it is no longer the default in CI. The runbook below is kept as the historical
-procedure, with the rollback section still valid.
+**The Rust server (`server/`) is production again since 2026-12-05**, deployed as
+`rust-parity-20261205e`. The Go server remains a maintained implementation and
+the comparison target, but it is no longer what Seoul runs.
+
+The Rust deployment was preceded by a parity audit against the Go server on two
+clones of the production database: 45 endpoint and write-path checks, including
+image-only memo creation, bot reply payloads, memory contexts, the heat map and
+resource thumbnails. The audit found five real divergences, all fixed in
+`server/` before cutover:
+
+- search embedded queries as zero vectors (`semanticEnabled` was always false)
+- heat map returned only days with data instead of every day in the range
+- resource thumbnails answered 404 when no generated thumbnail existed
+- bot replies omitted `status`, `errorMessage` and `clientRequestId`
+- `/api/memory/context` omitted `similarMemos` and `debug`; the per-memo
+  contexts map defaulted to ten entries where Go returned the whole log
+
+The Go server is retained as a reference implementation and as the rollback
+target. The runbook below is the historical cutover to Go, kept because its
+rollback section is what returning to Go would use.
 
 ## What was verified before writing this
 
@@ -105,6 +120,42 @@ same, so it stays valid either way.
 - `/admin/static/index.html` answers 301 to the directory, which Go's file
   server does and browsers follow. `/admin/` and deep links serve the SPA
   directly.
+
+## Returning to the Rust server (2026-12-05)
+
+The reverse swap is the same container swap with one bookkeeping row, because
+the last migration after the Go cutover (`20261022130000_add_bot_reply_idempotency`)
+was recorded only in `goose_db_version`, not in `_sqlx_migrations`.
+
+```bash
+cd ~/mosaic
+
+# 1. Pin the running Go image as the rollback, by image id.
+docker tag "$(docker inspect mosaic-server --format '{{.Image}}')" \
+  ghcr.io/crayonlu/mosaic/mosaic-server:pre-rust-20261205
+
+# 2. Record the one migration sqlx does not know about. Its checksum is the
+#    sha384 of server/migrations/20261022130000_add_bot_reply_idempotency.sql,
+#    already applied by goose, so nothing is executed.
+docker exec -i mosaic-postgres psql -U mosaic_user -d mosaic <<'SQL'
+INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time)
+VALUES (20261022130000, 'add bot reply idempotency', true,
+        decode('<sha384 of the file>', 'hex'), 0)
+ON CONFLICT (version) DO NOTHING;
+SQL
+
+# 3. Swap, and pin the tag so a later `docker compose up -d` cannot drift.
+IMAGE_TAG=rust-parity-20261205e docker compose up -d mosaic-server
+printf '\nIMAGE_TAG=rust-parity-20261205e\n' >> .env
+```
+
+Verify: `/health` answers with the crate version, the boot log shows
+`Database migrations completed` with no `Applying migration` lines, a memo with
+only an attachment is accepted, and `GET /api/memos/search?query=…` returns
+`semanticEnabled: true`.
+
+Roll back with `IMAGE_TAG=pre-rust-20261205 docker compose up -d mosaic-server`.
+The extra `_sqlx_migrations` row is inert for Go.
 
 ## Known gaps, unchanged by cutover
 
