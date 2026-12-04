@@ -268,6 +268,8 @@ final = 0.55 * semantic
 | 仅加分工 prompt           |                0.642 |      0.876 |      0.867 |      83.3% |
 | 分工 prompt + 每 bot 温度 |                0.689 |      0.823 |      0.855 |       100% |
 
+生产验证（同一 memo「有点困倦」，9 个 bot）：mean pairwise cosine **0.763 → 0.619**、max **0.886 → 0.796**、distinct-2 **0.705 → 0.925**、建议类短语占比 **100% → 22.2%**；一条 scene 角度用画面表达困意，未出现“困/睡”关键词，主题覆盖率 88.9%。证据：`server/benchmarks/bot_diversity_production_after.json`。
+
 采用“分工 prompt + 每 bot 温度”：`ReplyAngleForBot` 给每个 bot 分配不同回答角度，`BuildAutoReplySystemPromptWithAngle` 注入 diversity contract，`AutoReplyConfig` 设置角度温度。RAG 记忆仍然共享；若后续需要进一步差异化，可再做按 bot 的 memory retrieval。
 
 ## 7. API 与状态

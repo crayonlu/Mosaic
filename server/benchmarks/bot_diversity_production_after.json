@@ -1,0 +1,35 @@
+{
+  "baseline": {
+    "n": 9,
+    "meanPairwiseCosine": 0.7625983531779936,
+    "maxPairwiseCosine": 0.886068938829766,
+    "meanPairwiseJaccard": 0.07423321707446079,
+    "distinct2": 0.7046843177189409,
+    "uniqueOpeningRatio": 1.0,
+    "lengthCV": 0.18761546826066167,
+    "topicRate": 1.0,
+    "adviceRate": 1.0,
+    "meanChars": 64.55555555555556
+  },
+  "new": {
+    "n": 9,
+    "meanPairwiseCosine": 0.6188475836792577,
+    "maxPairwiseCosine": 0.7964588334845016,
+    "meanPairwiseJaccard": 0.014543521014387146,
+    "distinct2": 0.9252747252747253,
+    "uniqueOpeningRatio": 1.0,
+    "lengthCV": 0.3823065186079306,
+    "topicRate": 0.8888888888888888,
+    "adviceRate": 0.2222222222222222,
+    "meanChars": 63.666666666666664
+  },
+  "delta": {
+    "meanPairwiseCosine": -0.1437507694987359,
+    "maxPairwiseCosine": -0.08961010534526437,
+    "meanPairwiseJaccard": -0.05968969606007364,
+    "distinct2": 0.2205904075557844,
+    "topicRate": -0.11111111111111116,
+    "adviceRate": -0.7777777777777778,
+    "meanChars": -0.8888888888888928
+  }
+}

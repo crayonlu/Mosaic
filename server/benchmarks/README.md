@@ -10,6 +10,7 @@ These files are the checked-in evidence for the RAG optimization described in
 - `rag_unit_tests.txt` — output of `cargo test rag_ -- --nocapture --test-threads=1`
   against a disposable Postgres+pgvector database with real
   `qwen/qwen3-embedding-8b` embeddings.
+- `bot_diversity_production_after.json` — production verification after deploying angle prompts: same memo content, 9 replies, before/after diversity metrics.
 - `bot_diversity_ab.json` — A/B metrics for bot reply diversity: production baseline vs angle-only prompt vs angle + per-bot temperature, including topic coverage.
 - `tuning_results.json` — full 456-config RelatedMemos grid and 45-config
   HybridSearch grid with tuning/holdout metrics; the current defaults were

@@ -123,13 +123,19 @@ HybridSearch：选型配置（0.4/0.6，minFinal 0.15，floor 0.30）在 holdout
 
 结论：同质化的主因在 **prompt/persona 与采样层**，不是 RAG 检索层。仅加分工 prompt 多样性最好，但部分角度开始评论 memo 的字数而不是主题；加上每 bot 温度后主题覆盖回到 100%，同时 mean cosine 从 0.831 降到 0.689、max 从 0.911 降到 0.823、distinct-2 从 0.654 升到 0.855。
 
+生产验证（2026-12-04，部署 `latest` 后）：
+
+- 同一条 memo 内容「有点困倦」，9 个 bot 的回复：mean pairwise cosine **0.763 → 0.619**，max **0.886 → 0.796**，Jaccard **0.074 → 0.015**，distinct-2 **0.705 → 0.925**。
+- 建议类短语从 **100% → 22.2%**（不再 9 个 bot 全部给“眯十分钟/定闹钟”），主题覆盖率 **88.9%**（1 条 scene 角度用画面表达困意，未出现“困/睡”关键词）。
+- 证据：`server/benchmarks/bot_diversity_production_after.json`。
+
 已实现：
 
 - `ReplyAngleForBot` 按 `ai_config.angle`（可覆盖）或 `sort_order` 分配 10 个角度：共情/观察/实用/玩笑/追问/回忆/换角度/短反应/画面/洞察。
 - `BuildAutoReplySystemPromptWithAngle` 在 system prompt 追加 diversity contract。
 - `AutoReplyConfig` 按角度设置 temperature（0.4–0.95），`ai_config.temperature` 可覆盖。
 - 新增测试：`TestReplyAnglesAreDistinct`、`TestReplyAngleOverrideFromAIConfig`、`TestAutoReplyConfigUsesAngleTemperatureAndOverride`。
-- 证据：`server/benchmarks/bot_diversity_ab.json`。
+- 证据：`server/benchmarks/bot_diversity_ab.json`、`server/benchmarks/bot_diversity_production_after.json`。
 
 ## 6. 应用的优化
 
