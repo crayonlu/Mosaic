@@ -515,33 +515,12 @@ impl ResourceService {
         user_id: &str,
         resource_id: Uuid,
     ) -> Result<(Bytes, String), AppError> {
-        let user_uuid = Uuid::parse_str(user_id)?;
-        let storage_prefix = format!("resources/{}/%", user_uuid);
-        let mut resource = sqlx::query_as::<_, Resource>(
-            "SELECT r.id, r.memo_id, r.user_id, r.filename, r.resource_type, r.mime_type, r.file_size, r.storage_type, r.storage_path, r.metadata, r.is_deleted, r.ai_description, r.created_at, r.updated_at
-             FROM resources r
-             LEFT JOIN memos m ON m.id = r.memo_id
-             WHERE r.id = $1 AND (m.user_id = $2 OR r.storage_path LIKE $3) AND r.is_deleted = FALSE",
-        )
-        .bind(resource_id)
-        .bind(user_uuid)
-        .bind(storage_prefix)
-        .fetch_optional(&self.pool)
-        .await?
-        .ok_or(AppError::ResourceNotFound)?;
-
-        let (thumbnail_path, mime_type) = self
-            .ensure_thumbnail_metadata(&mut resource)
+        // Thumbnails fall back to the stored image, matching the variant
+        // download path, so an image without a generated thumbnail still
+        // renders instead of answering 404.
+        self.download_resource_variant(user_id, resource_id, "thumb")
             .await?
-            .ok_or(AppError::ResourceNotFound)?;
-
-        let data = self
-            .storage
-            .download(&thumbnail_path)
-            .await
-            .map_err(|e| AppError::Storage(e.to_string()))?;
-
-        Ok((data, mime_type))
+            .ok_or(AppError::ResourceNotFound)
     }
 
     pub async fn download_resource_variant(
