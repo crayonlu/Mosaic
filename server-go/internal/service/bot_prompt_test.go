@@ -3,6 +3,8 @@ package service
 import (
 	"strings"
 	"testing"
+
+	"github.com/crayonlu/mosaic/server-go/internal/domain"
 )
 
 func TestBotPromptsShareConversationalRules(t *testing.T) {
@@ -93,5 +95,52 @@ func TestBotReplyRulesDoNotAlterStructuredGenerationPrompts(t *testing.T) {
 		if strings.Contains(prompt, botReplyRules) {
 			t.Error("conversational rules leaked into structured output")
 		}
+	}
+}
+
+func TestReplyAnglesAreDistinct(t *testing.T) {
+	seen := map[string]bool{}
+	prompts := map[string]bool{}
+	for order := 0; order < 10; order++ {
+		bot := domain.Bot{Name: "Bot", Description: "persona", SortOrder: int32(order)}
+		angle := ReplyAngleForBot(bot)
+		if seen[angle.Key] {
+			t.Fatalf("angle %q reused for sort order %d", angle.Key, order)
+		}
+		seen[angle.Key] = true
+		prompt := BuildAutoReplySystemPromptWithAngle("Bot", "persona", "now", angle)
+		if !strings.Contains(prompt, "---DIVERSITY CONTRACT START---") ||
+			!strings.Contains(prompt, angle.Label) {
+			t.Fatalf("prompt for %q missing diversity contract", angle.Key)
+		}
+		prompts[prompt] = true
+	}
+	if len(prompts) != 10 {
+		t.Fatalf("generated %d distinct prompts, want 10", len(prompts))
+	}
+}
+
+func TestReplyAngleOverrideFromAIConfig(t *testing.T) {
+	bot := domain.Bot{
+		Name: "Bot", Description: "persona", SortOrder: 0,
+		AIConfig: map[string]any{"angle": "playful"},
+	}
+	if got := ReplyAngleForBot(bot).Key; got != "playful" {
+		t.Fatalf("angle = %q, want playful", got)
+	}
+}
+
+func TestAutoReplyConfigUsesAngleTemperatureAndOverride(t *testing.T) {
+	base := domain.AIConfig{Model: "m"}
+	bot := domain.Bot{SortOrder: 0}
+	angle := ReplyAngleForBot(bot)
+	got := AutoReplyConfig(base, bot, angle)
+	if got.Temperature == nil || *got.Temperature != angle.Temperature {
+		t.Fatalf("temperature = %v, want %v", got.Temperature, angle.Temperature)
+	}
+	overridden := domain.Bot{SortOrder: 0, AIConfig: map[string]any{"temperature": 0.2}}
+	got = AutoReplyConfig(base, overridden, angle)
+	if got.Temperature == nil || *got.Temperature != 0.2 {
+		t.Fatalf("override temperature = %v, want 0.2", got.Temperature)
 	}
 }

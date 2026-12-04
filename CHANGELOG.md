@@ -108,6 +108,29 @@ HybridSearch：选型配置（0.4/0.6，minFinal 0.15，floor 0.30）在 holdout
 
 完整网格与原始指标：`server/benchmarks/tuning_results.json`。
 
+### 5.2 Bot 回复同质化 A/B（2026-12-04）
+
+用户反馈同一条 memo 的 9 个 bot 回复高度同质。先量化，再做 A/B：
+
+- 数据：2 条真实 memo、9 个 bot、18 条生产 baseline 回复；同一模型 `tencent/hy4-flash`。
+- 指标：回复间 pairwise cosine 均值/最大值、字符 bigram Jaccard、distinct-2、开头唯一率、主题覆盖率。
+
+| 方案                      | mean pairwise cosine | max cosine | mean Jaccard | distinct-2 | 主题覆盖率 |
+| ------------------------- | -------------------: | ---------: | -----------: | ---------: | ---------: |
+| 生产 baseline             |                0.831 |      0.911 |        0.103 |      0.654 |       100% |
+| 仅加“分工 prompt”         |            **0.642** |      0.876 |        0.030 |  **0.867** |      83.3% |
+| 分工 prompt + 每 bot 温度 |                0.689 |  **0.823** |        0.035 |      0.855 |   **100%** |
+
+结论：同质化的主因在 **prompt/persona 与采样层**，不是 RAG 检索层。仅加分工 prompt 多样性最好，但部分角度开始评论 memo 的字数而不是主题；加上每 bot 温度后主题覆盖回到 100%，同时 mean cosine 从 0.831 降到 0.689、max 从 0.911 降到 0.823、distinct-2 从 0.654 升到 0.855。
+
+已实现：
+
+- `ReplyAngleForBot` 按 `ai_config.angle`（可覆盖）或 `sort_order` 分配 10 个角度：共情/观察/实用/玩笑/追问/回忆/换角度/短反应/画面/洞察。
+- `BuildAutoReplySystemPromptWithAngle` 在 system prompt 追加 diversity contract。
+- `AutoReplyConfig` 按角度设置 temperature（0.4–0.95），`ai_config.temperature` 可覆盖。
+- 新增测试：`TestReplyAnglesAreDistinct`、`TestReplyAngleOverrideFromAIConfig`、`TestAutoReplyConfigUsesAngleTemperatureAndOverride`。
+- 证据：`server/benchmarks/bot_diversity_ab.json`。
+
 ## 6. 应用的优化
 
 **问题定位**：related-memo 的硬阈值 `semantic >= 0.55` 会丢掉标签高度相关、但 embedding 相似度略低的记录。例如：

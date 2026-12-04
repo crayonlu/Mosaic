@@ -191,14 +191,19 @@ func (s *BotService) generateOneAutoReply(
 	if hasContext {
 		memoryPrefix = BuildMemoryPrefix(memoryContext.SimilarMemos, s.now(), loc)
 	}
-	systemPrompt := BuildAutoReplySystemPrompt(
-		bot.Name, bot.Description, FormatCurrentTime(s.now(), loc))
+	angle := ReplyAngleForBot(bot)
+	systemPrompt := BuildAutoReplySystemPromptWithAngle(
+		bot.Name, bot.Description, FormatCurrentTime(s.now(), loc), angle)
 	messages := BuildAutoReplyMessages(memoContent, memoryPrefix, images)
+	// Give each angle its own sampling temperature so the same model does not
+	// collapse every persona onto the same rhythm. An explicit per-bot override
+	// in ai_config.temperature wins.
+	botConfig := AutoReplyConfig(config, bot, angle)
 
 	var result CompletionResult
 	err := retry.Do(ctx, retry.DefaultPolicy(), func(ctx context.Context) error {
 		reply, callErr := s.completions.Complete(ctx, CompletionRequest{
-			Config:       config,
+			Config:       botConfig,
 			SystemPrompt: systemPrompt,
 			Messages:     messages,
 			Model:        derefString(bot.Model),

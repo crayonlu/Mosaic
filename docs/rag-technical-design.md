@@ -258,6 +258,18 @@ final = 0.55 * semantic
 
 完整网格：`server/benchmarks/tuning_results.json`。
 
+### 6.4 Bot 回复多样性（与 RAG 分离的层）
+
+同质化不是检索层问题。对 2 条真实 memo、9 个 bot 的 A/B：
+
+| 方案                      | mean pairwise cosine | max cosine | distinct-2 | 主题覆盖率 |
+| ------------------------- | -------------------: | ---------: | ---------: | ---------: |
+| 生产 baseline             |                0.831 |      0.911 |      0.654 |       100% |
+| 仅加分工 prompt           |                0.642 |      0.876 |      0.867 |      83.3% |
+| 分工 prompt + 每 bot 温度 |                0.689 |      0.823 |      0.855 |       100% |
+
+采用“分工 prompt + 每 bot 温度”：`ReplyAngleForBot` 给每个 bot 分配不同回答角度，`BuildAutoReplySystemPromptWithAngle` 注入 diversity contract，`AutoReplyConfig` 设置角度温度。RAG 记忆仍然共享；若后续需要进一步差异化，可再做按 bot 的 memory retrieval。
+
 ## 7. API 与状态
 
 ### 7.1 搜索

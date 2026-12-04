@@ -1,0 +1,111 @@
+{
+  "generatedAt": "2026-12-04",
+  "dataset": {
+    "memos": 2,
+    "bots": 9,
+    "baselineReplies": 18,
+    "generatedRepliesPerArm": 18,
+    "model": "tencent/hy4-flash"
+  },
+  "metrics": {
+    "baseline": {
+      "meanPairwiseCosine": 0.8309695857982795,
+      "maxPairwiseCosine": 0.911017958026558,
+      "meanPairwiseJaccard": 0.10274638520560339,
+      "distinct2": 0.654279726136112,
+      "uniqueOpeningRatio": 1.0,
+      "meanChars": 96.33333333333334
+    },
+    "prompt_only": {
+      "meanPairwiseCosine": 0.6416856781169665,
+      "maxPairwiseCosine": 0.8759971421975863,
+      "meanPairwiseJaccard": 0.029619531704319368,
+      "distinct2": 0.866697440853164,
+      "uniqueOpeningRatio": 1.0,
+      "meanChars": 72.27777777777777
+    },
+    "prompt_temp": {
+      "meanPairwiseCosine": 0.6887875902432585,
+      "maxPairwiseCosine": 0.8234482544259806,
+      "meanPairwiseJaccard": 0.03519979328150776,
+      "distinct2": 0.854936835106383,
+      "uniqueOpeningRatio": 1.0,
+      "meanChars": 71.22222222222223
+    }
+  },
+  "perMemo": {
+    "baseline": {
+      "43d03469-1aed-4bc4-8d9c-37d994da15da": {
+        "replies": 9,
+        "meanPairwiseCosine": 0.7625630035606568,
+        "maxPairwiseCosine": 0.8860162307395469,
+        "meanPairwiseJaccard": 0.07423321707446079,
+        "distinct2": 0.7046843177189409,
+        "uniqueOpeningRatio": 1.0,
+        "meanChars": 64.55555555555556
+      },
+      "5827da63-f0fb-4b1f-b9af-464ac5f5a62c": {
+        "replies": 9,
+        "meanPairwiseCosine": 0.8993761680359024,
+        "maxPairwiseCosine": 0.9360196853135692,
+        "meanPairwiseJaccard": 0.131259553336746,
+        "distinct2": 0.6038751345532831,
+        "uniqueOpeningRatio": 1.0,
+        "meanChars": 128.11111111111111
+      }
+    },
+    "prompt_only": {
+      "43d03469-1aed-4bc4-8d9c-37d994da15da": {
+        "replies": 9,
+        "meanPairwiseCosine": 0.5674784270228486,
+        "maxPairwiseCosine": 0.8659112827091594,
+        "meanPairwiseJaccard": 0.013968127669466583,
+        "distinct2": 0.9221556886227545,
+        "uniqueOpeningRatio": 1.0,
+        "meanChars": 47.111111111111114
+      },
+      "5827da63-f0fb-4b1f-b9af-464ac5f5a62c": {
+        "replies": 9,
+        "meanPairwiseCosine": 0.7158929292110845,
+        "maxPairwiseCosine": 0.8860830016860132,
+        "meanPairwiseJaccard": 0.04527093573917215,
+        "distinct2": 0.8112391930835735,
+        "uniqueOpeningRatio": 1.0,
+        "meanChars": 97.44444444444444
+      }
+    },
+    "prompt_with_angle_temperature": {
+      "43d03469-1aed-4bc4-8d9c-37d994da15da": {
+        "replies": 9,
+        "meanPairwiseCosine": 0.6141594042972492,
+        "maxPairwiseCosine": 0.7878413803945459,
+        "meanPairwiseJaccard": 0.022207769280686577,
+        "distinct2": 0.898936170212766,
+        "uniqueOpeningRatio": 1.0,
+        "meanChars": 52.55555555555556
+      },
+      "5827da63-f0fb-4b1f-b9af-464ac5f5a62c": {
+        "replies": 9,
+        "meanPairwiseCosine": 0.7634157761892679,
+        "maxPairwiseCosine": 0.8590551284574153,
+        "meanPairwiseJaccard": 0.04819181728232894,
+        "distinct2": 0.8109375,
+        "uniqueOpeningRatio": 1.0,
+        "meanChars": 89.88888888888889
+      }
+    }
+  },
+  "qualityGuard": {
+    "baseline": {
+      "topicCoverage": 1.0
+    },
+    "prompt_only": {
+      "topicCoverage": 0.8333333333333334,
+      "note": "some angles commented on memo length instead of the memo topic"
+    },
+    "prompt_with_angle_temperature": {
+      "topicCoverage": 1.0
+    }
+  },
+  "decision": "Use angle-specific prompt contracts plus per-angle temperature. Prompt-only reduced cosine further but lost topic coverage (0.833); angle+temperature kept 100% topic coverage while reducing mean pairwise cosine from 0.831 to 0.689."
+}
