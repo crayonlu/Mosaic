@@ -1128,6 +1128,7 @@ impl MemoService {
             base_url: config.base_url.clone(),
             api_key: config.api_key.clone(),
             model: config.model.clone(),
+            temperature: config.temperature,
             max_tokens: config.max_tokens,
         };
 
@@ -1191,6 +1192,7 @@ impl MemoService {
             base_url: config.base_url.clone(),
             api_key: config.api_key.clone(),
             model: config.model.clone(),
+            temperature: config.temperature,
             max_tokens: config.max_tokens,
         };
 

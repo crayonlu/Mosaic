@@ -15,6 +15,7 @@ pub struct AiConfig {
     pub base_url: String,
     pub api_key: String,
     pub model: String,
+    pub temperature: Option<f64>,
     pub max_tokens: Option<i32>,
 }
 
@@ -71,7 +72,7 @@ impl AiClient {
             "model": target_model,
             "messages": full_messages,
             "max_tokens": config.max_tokens.unwrap_or(512),
-            "temperature": 0.8,
+            "temperature": config.temperature.unwrap_or(0.8),
         });
 
         let request = self

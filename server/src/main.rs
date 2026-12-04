@@ -177,6 +177,7 @@ async fn main() -> anyhow::Result<()> {
             .app_data(activity_log.clone())
             .app_data(started_at.clone())
             .route("/health", web::route().to(health_check))
+            .route("/openapi.json", web::get().to(openapi_spec))
             .service(
                 web::scope("/api/auth")
                     .service(web::resource("/login").route(web::post().to(routes::auth::login)))
@@ -284,6 +285,17 @@ async fn health_check() -> HttpResponse {
         "status": "ok",
         "version": env!("CARGO_PKG_VERSION")
     }))
+}
+
+/// The published wire contract. Shared with the Go implementation so both
+/// servers document the same endpoints.
+const OPENAPI_SPEC: &str = include_str!("openapi.json");
+
+async fn openapi_spec() -> HttpResponse {
+    HttpResponse::Ok()
+        .content_type("application/json")
+        .insert_header(("Cache-Control", "no-cache"))
+        .body(OPENAPI_SPEC)
 }
 
 async fn admin_spa_fallback(_req: HttpRequest) -> HttpResponse {

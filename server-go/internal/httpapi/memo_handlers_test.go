@@ -58,6 +58,38 @@ func TestCreateMemoRoundTripsIntoList(t *testing.T) {
 	}
 }
 
+func TestCreateMemoAllowsImageOnlyMemo(t *testing.T) {
+	store := newFakeMemoStore()
+	router, userID := newMemoRouter(t, newMemoService(store, stubClips{}))
+	token := memoToken(t, userID)
+
+	resourceID := uuid.New()
+	created := postJSON(t, router, "/memos",
+		`{"content":"","tags":[],"resourceIds":["`+resourceID.String()+`"]}`, token)
+	if created.Code != http.StatusOK {
+		t.Fatalf("image-only create status = %d, want 200 (body %s)", created.Code, created.Body)
+	}
+	var memo memoResponse
+	decodeBody(t, created, &memo)
+	if memo.ID == "" {
+		t.Fatal("created image-only memo has no id")
+	}
+	if memo.Content != "" {
+		t.Errorf("content = %q, want empty", memo.Content)
+	}
+}
+
+func TestCreateMemoRejectsMemoWithoutContentOrResources(t *testing.T) {
+	store := newFakeMemoStore()
+	router, userID := newMemoRouter(t, newMemoService(store, stubClips{}))
+	token := memoToken(t, userID)
+
+	created := postJSON(t, router, "/memos", `{"content":"   "}`, token)
+	if created.Code != http.StatusBadRequest {
+		t.Fatalf("empty create status = %d, want 400 (body %s)", created.Code, created.Body)
+	}
+}
+
 func TestListPaginationEnvelope(t *testing.T) {
 	store := newFakeMemoStore()
 	router, userID := newMemoRouter(t, newMemoService(store, stubClips{}))

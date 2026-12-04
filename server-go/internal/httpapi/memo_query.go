@@ -22,6 +22,11 @@ func (req createMemoRequest) toInput() (service.CreateMemoInput, error) {
 		ResourceIDs: req.ResourceIDs,
 		AiSummary:   req.AiSummary,
 	}
+	// A memo may carry only attachments: clients allow posting an image with no
+	// caption and send content as "". Reject only a memo with neither.
+	if strings.TrimSpace(req.Content) == "" && len(req.ResourceIDs) == 0 {
+		return input, domain.InvalidInput("content or resourceIds is required")
+	}
 	if req.DiaryDate != nil {
 		date, err := domain.ParseDate(*req.DiaryDate)
 		if err != nil {

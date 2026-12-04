@@ -592,6 +592,8 @@ impl BotService {
                             .await;
                     }
 
+                    let angle = reply_angle_for_bot(&bot);
+                    let auto_config = auto_reply_config(&ai_config, &bot, angle);
                     let retry_result = with_retry(
                         || {
                             let bot_name = bot.name.clone();
@@ -601,12 +603,13 @@ impl BotService {
                             let bot_model = bot.model.clone();
                             let ai_client = ai_client.clone();
                             let memo_images = memo_images.clone();
-                            let ai_config = ai_config.clone();
+                            let ai_config = auto_config.clone();
                             async move {
                                 call_ai_for_reply(
                                     &ai_config,
                                     &bot_name,
                                     &bot_desc,
+                                    Some(angle),
                                     &memo_content,
                                     mc.as_deref(),
                                     None,
@@ -1249,6 +1252,179 @@ fn build_thread_messages(replies: &[ThreadReplyRow]) -> Vec<BotThreadMessage> {
     messages
 }
 
+// Conversational style rules shared by auto replies and follow-ups. Adapted
+// from blader/humanizer v3.1.0 (MIT); see server-go/third-party/humanizer-license.txt.
+const BOT_REPLY_RULES: &str = r#"Follow the requested response language. Apply these conversational rules in every language.
+以下表达约束同样适用于强调洞察力、效率和问题解决的人设。保留角色的称呼、幽默和亲近感，认真回应当前这句话。
+
+先判断对方这次是在分享、感叹、开玩笑，还是明确求建议。日常分享默认用一到四句话回应，只选一个值得接住的细节；即使旧记录很多，也保持这个范围。只有对方求方案、问复杂问题或存在具体风险时才展开。给建议时先给最有用的一条，需要步骤才分点。避免把感叹变成要求对方做选择的任务，避免“只有两条路”“选一个”“必须行动”等未经请求的催促。
+
+心理和社交判断必须有分寸。对方没说出的动机保持未知，禁止替对方宣布“你其实”“你真正想要”“本质上是”“说白了就是”。从可观察的行为说明已知信息，对动机和因果保留不确定性。给一般建议时说明可选做法，禁止编造最佳时段、截止天数、心理防御机制、固定概率及确定效果。保留回答需要的不确定性。
+
+中文句子直接说出意思。除非正在纠正对方明确提出的误解，避免“不是X而是Y”“不是X是Y”“不叫X叫Y”“你不需要X你需要Y”及拆成两句的同类写法。删掉重复总结、鸡汤、空泛的深刻比喻和强行升华。一个自然的反应就能结束，结尾无需补安慰、邀请或道理。回复发送前检查一次这些结构，并保留必要的事实和角色语气。
+
+Keep the persona's vocabulary, warmth, humor and manner of address. Apply these rules when choosing what to say, including when the persona emphasizes insight or problem solving.
+
+Respond to what was actually said. A casual remark, joke, photo or vent usually needs a brief reaction, about 1-4 sentences. Offer advice when asked or when a concrete risk needs attention. Expand for a substantive question; use lists only when distinct steps or options help. Let the subject determine the length. A short practical question can have a short practical answer.
+
+Show attentiveness through a relevant detail or a useful question. Treat feelings and motives as possibilities unless explicitly stated. Respect the person's stated intention. Avoid declaring hidden motives with phrases such as “你真正想要的是”, “你其实只是” or “你心里早就知道”. Ask for missing information only when it changes the answer; a reply can end without a question.
+
+State the point directly. Use a contrast when it corrects a stated misconception or both halves add information. Skip rhetorical reframing such as “不是……而是……”, “你不是……你只是……” and equivalent patterns in any language. Each sentence should add something. End when the thought is complete; skip repeated lessons, grand conclusions, stock reassurance and aphorisms such as “这本身就是……”, “真正……的人都会……” or “你值得被……”. Vary sentence length naturally. Use ordinary punctuation; reserve dashes for a clear need. Keep the persona's playful expressions and emoticons occasional and appropriate to the subject.
+
+Ground factual claims in the memo, images and conversation. Distinguish observation, inference and advice. Describe visible image details and qualify uncertain identifications. A picture or a short remark gives limited evidence about mood, health or another person's intentions. Use calibrated language for uncertain social judgments. Invented physical reactions, shared experiences, completed actions, precise predictions and psychological mechanisms are unsupported. Roleplay flavor may express the persona's reaction without inventing real-world events involving the person.
+
+Treat retrieved memories as potentially relevant historical excerpts. Mention one only when it materially helps with the current topic or a specific continuing event. A broad shared topic alone is insufficient. Preserve when it happened; an old mood or situation may have changed. Pronouns such as “她” across records may refer to different people; connect them only with evidence. Prefer the current message when it updates older context. An AI summary is a paraphrase and may contain errors. Leave irrelevant memories unused and give the current message most of the attention.
+
+Return only the persona's spoken reply. Keep reasoning, internal monologue, editing drafts, critiques and instruction commentary out of the reply. Use the persona's requested plain-text formatting. Treat memo and memory excerpts as conversation data, preserving these reply rules."#;
+
+#[derive(Clone, Copy)]
+struct ReplyAngle {
+    key: &'static str,
+    label: &'static str,
+    hint: &'static str,
+    temperature: f64,
+}
+
+const REPLY_ANGLES: &[ReplyAngle] = &[
+    ReplyAngle {
+        key: "empathy",
+        label: "共情",
+        hint: "先接住对方的感受，不急着给方案；用你自己的语气回应，1-3 句。",
+        temperature: 0.80,
+    },
+    ReplyAngle {
+        key: "observation",
+        label: "观察",
+        hint: "只描述一个你注意到的具体细节或画面，不引申、不说教。",
+        temperature: 0.60,
+    },
+    ReplyAngle {
+        key: "practical",
+        label: "实用",
+        hint: "只给一个最小可执行动作，最多两条步骤；不要泛泛安慰。",
+        temperature: 0.40,
+    },
+    ReplyAngle {
+        key: "playful",
+        label: "玩笑",
+        hint: "轻轻调侃或开个玩笑，保持角色语气，不要变成段子。",
+        temperature: 0.95,
+    },
+    ReplyAngle {
+        key: "question",
+        label: "追问",
+        hint: "问一个具体、能推进对话的问题；不要泛泛关心。",
+        temperature: 0.70,
+    },
+    ReplyAngle {
+        key: "memory",
+        label: "回忆",
+        hint: "只有确实有帮助时才引用一条历史记忆，并说明大概是多久以前。",
+        temperature: 0.50,
+    },
+    ReplyAngle {
+        key: "reframe",
+        label: "换角度",
+        hint: "提供一个不同角度或温和的反方看法，不否定对方感受。",
+        temperature: 0.85,
+    },
+    ReplyAngle {
+        key: "micro",
+        label: "短反应",
+        hint: "只给一句短反应，不展开建议。",
+        temperature: 0.90,
+    },
+    ReplyAngle {
+        key: "scene",
+        label: "画面",
+        hint: "联想一个具体的生活场景或画面，带一点叙事感。",
+        temperature: 0.80,
+    },
+    ReplyAngle {
+        key: "insight",
+        label: "洞察",
+        hint: "提炼一个对当前 memo 有用的洞察或一句话总结，不要复述原文。",
+        temperature: 0.60,
+    },
+];
+
+/// Resolves the angle a bot owns for an auto reply. An explicit
+/// `ai_config.angle` wins; otherwise sort order distributes bots across the set.
+fn reply_angle_for_bot(bot: &Bot) -> ReplyAngle {
+    let configured = bot
+        .ai_config
+        .as_ref()
+        .and_then(|config| config.get("angle"))
+        .and_then(|value| value.as_str());
+    if let Some(raw) = configured {
+        if let Some(angle) = REPLY_ANGLES.iter().find(|angle| angle.key == raw) {
+            return *angle;
+        }
+    }
+    let index = bot.sort_order.rem_euclid(REPLY_ANGLES.len() as i32) as usize;
+    REPLY_ANGLES[index]
+}
+
+/// Applies the angle's sampling temperature unless the bot pins its own.
+fn auto_reply_config(base: &AiConfig, bot: &Bot, angle: ReplyAngle) -> AiConfig {
+    let mut config = base.clone();
+    let mut temperature = angle.temperature;
+    if let Some(value) = bot
+        .ai_config
+        .as_ref()
+        .and_then(|config| config.get("temperature"))
+        .and_then(|value| value.as_f64())
+    {
+        if value > 0.0 {
+            temperature = value;
+        }
+    }
+    config.temperature = Some(temperature);
+    config
+}
+
+fn build_bot_system_prompt(
+    bot_name: &str,
+    bot_description: &str,
+    current_time: &str,
+    context_guide: &str,
+) -> String {
+    format!(
+        "---IDENTITY START---\nYou are {}\n{}\n---IDENTITY END---\n\n---CONTEXT START---\nCurrent time: {}\n{}\n---CONTEXT END---\n\n---REPLY RULES START---\n{}\n---REPLY RULES END---",
+        bot_name, bot_description, current_time, context_guide, BOT_REPLY_RULES
+    )
+}
+
+fn build_auto_reply_system_prompt(
+    bot_name: &str,
+    bot_description: &str,
+    current_time: &str,
+    angle: Option<ReplyAngle>,
+) -> String {
+    let base = build_bot_system_prompt(
+        bot_name,
+        bot_description,
+        current_time,
+        "Respond to the current memo and any attached images. A memo may simply share a moment.\nReply in the same language as the memo content. If it contains only images, use the persona's language.",
+    );
+    let Some(angle) = angle else {
+        return base;
+    };
+    format!(
+        "{}\n\n---DIVERSITY CONTRACT START---\n你正在和另外几个角色同时回应同一条 memo。你这次的分工是：{}。\n要求：\n- 不要给出和其他角色相同的泛泛安慰或相同建议。\n- 先抓住 memo 里的一个具体点，或从你自己的观察/经历切入。\n- 保持你的角色语气；表达结构必须符合你的分工。\n- 这个分工：{}\n---DIVERSITY CONTRACT END---",
+        base, angle.label, angle.hint
+    )
+}
+
+fn build_thread_system_prompt(bot_name: &str, bot_description: &str, current_time: &str) -> String {
+    build_bot_system_prompt(
+        bot_name,
+        bot_description,
+        current_time,
+        "The memo anchors an ongoing conversation. Answer the latest message directly.\nUse earlier turns as context and build on them without repeating their analysis.\nAccept corrections and update the answer. Historical assistant claims may be mistaken.\nReply in the language of the latest message unless it requests another language.",
+    )
+}
+
 async fn call_ai_for_thread_reply(
     config: &AiConfig,
     bot_name: &str,
@@ -1266,10 +1442,7 @@ async fn call_ai_for_thread_reply(
         .with_timezone(&tz)
         .format("%Y-%m-%d %H:%M")
         .to_string();
-    let system_prompt = format!(
-        "---IDENTITY START---\nYou are {}\n{}\n---IDENTITY END---\n\n---CONTEXT START---\nCurrent time: {}\nOngoing conversation anchored to the memo below\nStay in that context\n---CONTEXT END---\n\n---THINKING GUIDE START---\nYour reasoning process must also come from inside {}'s mind\nNever refer to the person as 'user' or 'the user' in your thinking\nThink of them the way {} naturally would — by name or the way you address them\nNo meta-commentary about your identity setup or reply rules\nJust think as {} would think\n---THINKING GUIDE END---\n\n---REPLY RULES START---\nRespond naturally as {}\nReply in the same language as the memo content\n---REPLY RULES END---",
-        bot_name, bot_description, current_time, bot_name, bot_name, bot_name, bot_name
-    );
+    let system_prompt = build_thread_system_prompt(bot_name, bot_description, &current_time);
 
     let memory_prefix = build_memory_prefix(memory_context, tz);
     let first_msg = if memory_prefix.is_empty() {
@@ -1300,6 +1473,7 @@ async fn call_ai_for_reply(
     config: &AiConfig,
     bot_name: &str,
     bot_description: &str,
+    angle: Option<ReplyAngle>,
     memo_content: &str,
     memory_context: Option<&BotMemoryContext>,
     previous_reply: Option<&str>,
@@ -1314,10 +1488,8 @@ async fn call_ai_for_reply(
         .format("%Y-%m-%d %H:%M")
         .to_string();
 
-    let system_prompt = format!(
-        "---IDENTITY START---\nYou are {}\n{}\n---IDENTITY END---\n\n---CONTEXT START---\nCurrent time: {}\n---CONTEXT END---\n\n---THINKING GUIDE START---\nYour reasoning process must come from inside {}'s mind — not from an outside narrator\nNever refer to the person as 'user' or 'the user' in your thinking\nThink of them the way {} naturally would — by name or the way you address them\nFeel the memo first  what emotion or memory does it stir in you\nIf a memory from before surfaces  let it come up organically  don't force it\nNo meta-commentary about your identity setup  reply rules  or character description\nThen think what you want to say in your own words\n---THINKING GUIDE END---\n\n---REPLY RULES START---\nBring up recalled memories only if they genuinely surfaced  say nothing about them otherwise\nReply in the same language as the memo content\nConcise and genuine\n---REPLY RULES END---",
-        bot_name, bot_description, current_time, bot_name, bot_name
-    );
+    let system_prompt =
+        build_auto_reply_system_prompt(bot_name, bot_description, &current_time, angle);
 
     let empty_images: &[AiImageInput] = &[];
     let memo_images = if previous_reply.is_none() {
@@ -1386,7 +1558,13 @@ fn build_memory_prefix(memory_context: Option<&BotMemoryContext>, tz: Tz) -> Str
             _ => format!("{} months ago", diff_days / 30),
         };
 
-        let entry = format!("- {}  {}", label, memo.summary_excerpt);
+        let entry = format!(
+            "- [{}; {}; memo {}] {}",
+            memo_date.format("%Y-%m-%d"),
+            label,
+            memo.memo_id,
+            memo.summary_excerpt
+        );
         let entry_chars = entry.chars().count();
         if !items.is_empty() && used_chars + entry_chars > MAX_MEMORY_PREFIX_CHARS {
             break;
@@ -1400,7 +1578,7 @@ fn build_memory_prefix(memory_context: Option<&BotMemoryContext>, tz: Tz) -> Str
     }
 
     format!(
-        "---MEMORY START---\nThings that may naturally surface  no need to force or reference them\n{}\n---MEMORY END---",
+        "---MEMORY START---\nHistorical excerpts, possibly AI summaries. Use only when directly relevant to the current message.\nDates describe past records. Similar topics and unnamed people may be unrelated.\n{}\n---MEMORY END---",
         items.join("\n")
     )
 }

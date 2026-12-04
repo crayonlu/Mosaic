@@ -13,8 +13,12 @@ import (
 // Request and response bodies for the memo endpoints. Field names are part of
 // the wire contract with installed clients.
 
+// createMemoRequest does not mark Content as required on purpose: an
+// image-only memo (attachments, no text) is a supported shape on installed
+// clients. toInput enforces that at least one of content or resourceIds is
+// present.
 type createMemoRequest struct {
-	Content     string   `json:"content" validate:"required"`
+	Content     string   `json:"content"`
 	Tags        []string `json:"tags"`
 	DiaryDate   *string  `json:"diaryDate"`
 	ResourceIDs []string `json:"resourceIds"`
