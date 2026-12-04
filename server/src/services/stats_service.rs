@@ -85,8 +85,14 @@ impl StatsService {
         let mut moods = Vec::new();
         let mut mood_scores = Vec::new();
 
-        let mut sorted_dates: Vec<NaiveDate> = count_by_date.keys().cloned().collect();
-        sorted_dates.sort();
+        // One entry per day in the inclusive range, so a heat map can render a
+        // continuous calendar and quiet days stay visible.
+        let mut sorted_dates: Vec<NaiveDate> = Vec::new();
+        let mut cursor = start_date;
+        while cursor <= end_date {
+            sorted_dates.push(cursor);
+            cursor += chrono::Duration::days(1);
+        }
 
         for date in sorted_dates {
             let date_str = date.to_string();
