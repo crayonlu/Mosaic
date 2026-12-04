@@ -50,6 +50,13 @@ impl MemoryEmbeddingService {
         )
     }
 
+    /// Embeds a search query with the server-wide embedding configuration, the
+    /// same resolution the write path uses.
+    pub async fn embed_query(&self, text: &str) -> Result<Vec<f32>, AppError> {
+        let config = self.server_ai_config_service.get("embedding").await?;
+        self.generate_embedding(text, Some(&config)).await
+    }
+
     pub async fn refresh_for_memo(&self, memo: &Memo) -> Result<(), AppError> {
         self.refresh_for_memo_with_context(memo, None).await
     }

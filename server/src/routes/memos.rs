@@ -299,7 +299,7 @@ pub async fn search_memos(
         };
 
         let embedding = memory_embedding_service
-            .generate_embedding(&search_req.query, None)
+            .embed_query(&search_req.query)
             .await
             .ok()
             .filter(|emb| emb.iter().any(|&f| f != 0.0));
