@@ -6,15 +6,16 @@ bookkeeping step. No schema change and no data migration are involved.
 
 ## Status
 
-**The Rust server (`server/`) is production again since 2026-12-05**, deployed as
-`rust-parity-20261205e`. The Go server remains a maintained implementation and
-the comparison target, but it is no longer what Seoul runs.
+**The Go server is production**, deployed as `go-fixed-20261205` — the Go
+implementation plus the image-only memo fix. Rust was run in production on
+2026-12-05 for a few hours (`rust-parity-20261205e`) and then rolled back at the
+operator's request; the rollback was a container swap, no schema change.
 
-The Rust deployment was preceded by a parity audit against the Go server on two
-clones of the production database: 45 endpoint and write-path checks, including
-image-only memo creation, bot reply payloads, memory contexts, the heat map and
-resource thumbnails. The audit found five real divergences, all fixed in
-`server/` before cutover:
+The parity audit run during that window compared both servers on two clones of
+the production database: 45 endpoint and write-path checks, including image-only
+memo creation, bot reply payloads, memory contexts, the heat map and resource
+thumbnails. It found five real divergences, all fixed in `server/` and merged to
+`main`:
 
 - search embedded queries as zero vectors (`semanticEnabled` was always false)
 - heat map returned only days with data instead of every day in the range
@@ -23,9 +24,9 @@ resource thumbnails. The audit found five real divergences, all fixed in
 - `/api/memory/context` omitted `similarMemos` and `debug`; the per-memo
   contexts map defaulted to ten entries where Go returned the whole log
 
-The Go server is retained as a reference implementation and as the rollback
-target. The runbook below is the historical cutover to Go, kept because its
-rollback section is what returning to Go would use.
+The Rust server stays a maintained implementation and a ready alternative: its
+image is built, the database bookkeeping for it is already in place (see the
+section below), and switching back is one container swap.
 
 ## What was verified before writing this
 
@@ -126,6 +127,10 @@ same, so it stays valid either way.
 The reverse swap is the same container swap with one bookkeeping row, because
 the last migration after the Go cutover (`20261022130000_add_bot_reply_idempotency`)
 was recorded only in `goose_db_version`, not in `_sqlx_migrations`.
+
+**That row is already in production** (inserted during the 2026-12-05 switch), so
+a future move only needs the image pull, `IMAGE_TAG`, and the verification. The
+full procedure is kept here for a fresh deployment.
 
 ```bash
 cd ~/mosaic
