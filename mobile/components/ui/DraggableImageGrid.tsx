@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native'
 import { DraggableGrid } from 'react-native-draggable-grid'
 
@@ -34,14 +35,28 @@ export function DraggableImageGrid({
   onDragEnd,
   draggable = true,
 }: DraggableImageGridProps) {
+  const { t } = useTranslation()
   const [activePreviewIndex, setActivePreviewIndex] = useState<number | null>(null)
   const [gridWidth, setGridWidth] = useState(0)
+  const [intrinsicSizes, setIntrinsicSizes] = useState<
+    Record<string, { width: number; height: number }>
+  >({})
 
   const gridData: GridItem[] = useMemo(() => items, [items])
 
+  const aspectRatio = useMemo(() => {
+    if (items.length !== 1) return undefined
+    const first = items[0]
+    if (!first) return undefined
+    const size = intrinsicSizes[first.key]
+    const width = size?.width ?? first.width
+    const height = size?.height ?? first.height
+    return width && height ? width / height : undefined
+  }, [intrinsicSizes, items])
+
   const mediaTileSize = useMemo(
-    () => getMediaTileSize(items.length, gridWidth),
-    [items.length, gridWidth]
+    () => getMediaTileSize(items.length, gridWidth, aspectRatio),
+    [aspectRatio, items.length, gridWidth]
   )
   const originalImageKeys = useMediaPreviewStore(state => state.originalImageKeys)
 
@@ -104,6 +119,18 @@ export function DraggableImageGrid({
             previewHeaders={source.gridHeaders}
             uploadProgress={uploadProgressById?.[item.key]}
             isLoading={false}
+            contentFit={mediaTileSize.contentFit}
+            contentPosition={mediaTileSize.contentPosition}
+            badgeText={
+              items.length === 1 && mediaTileSize.clipped
+                ? t('components.memoCard.longImage')
+                : undefined
+            }
+            onIntrinsicSize={
+              items.length === 1
+                ? size => setIntrinsicSizes(prev => ({ ...prev, [item.key]: size }))
+                : undefined
+            }
             onPress={pressable ? () => handleItemPress(index) : undefined}
             onRemove={showRemoveButton ? () => handleRemove(index) : undefined}
             showRemoveButton={showRemoveButton}

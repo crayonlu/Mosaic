@@ -2,7 +2,7 @@ import { useThemeStore } from '@/stores/themeStore'
 import { Image } from 'expo-image'
 import { ImageOff, Play, VideoOff, X } from 'lucide-react-native'
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 import { isRemoteUri, withAlpha } from './mediaPreviewUtils'
 import type { MediaGridItem } from './types'
@@ -18,6 +18,10 @@ interface MediaGridTileProps {
   onPress?: () => void
   onRemove?: () => void
   showRemoveButton?: boolean
+  contentFit?: 'cover' | 'contain'
+  contentPosition?: 'top' | 'center'
+  badgeText?: string
+  onIntrinsicSize?: (size: { width: number; height: number }) => void
 }
 
 export function MediaGridTile({
@@ -31,6 +35,10 @@ export function MediaGridTile({
   onPress,
   onRemove,
   showRemoveButton = false,
+  contentFit = 'cover',
+  contentPosition = 'center',
+  badgeText,
+  onIntrinsicSize,
 }: MediaGridTileProps) {
   const { theme } = useThemeStore()
   const [imageError, setImageError] = useState(false)
@@ -84,8 +92,15 @@ export function MediaGridTile({
           <Image
             source={{ uri: displayUri, headers: displayHeaders }}
             style={styles.image}
-            contentFit="cover"
+            contentFit={contentFit}
+            contentPosition={contentPosition}
             cachePolicy="memory-disk"
+            onLoad={event => {
+              const source = event.source
+              if (source?.width && source?.height) {
+                onIntrinsicSize?.({ width: source.width, height: source.height })
+              }
+            }}
             onError={() => {
               if (showLocal) {
                 // Local asset unavailable — fall back to remote immediately.
@@ -149,7 +164,16 @@ export function MediaGridTile({
   )
 
   return (
-    <View style={[styles.wrapper, { width, height }]}>
+    <View
+      style={[
+        styles.wrapper,
+        {
+          width,
+          height,
+          backgroundColor: contentFit === 'contain' ? theme.surfaceMuted : 'transparent',
+        },
+      ]}
+    >
       {onPress ? (
         <Pressable style={styles.pressable} onPress={onPress}>
           {content}
@@ -157,6 +181,12 @@ export function MediaGridTile({
       ) : (
         content
       )}
+
+      {badgeText ? (
+        <View style={[styles.longBadge, { backgroundColor: withAlpha(theme.background, 0.72) }]}>
+          <Text style={[styles.longBadgeText, { color: theme.text }]}>{badgeText}</Text>
+        </View>
+      ) : null}
 
       {showRemoveButton && onRemove ? (
         <TouchableOpacity
@@ -246,6 +276,18 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  longBadge: {
+    position: 'absolute',
+    right: 6,
+    bottom: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  longBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
   },
   removeButton: {
     position: 'absolute',

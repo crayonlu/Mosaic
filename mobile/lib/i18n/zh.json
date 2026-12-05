@@ -306,7 +306,8 @@
   "components": {
     "memoCard": {
       "edited": "已编辑",
-      "semantic": "语义"
+      "semantic": "语义",
+      "longImage": "长图"
     },
     "videoLoading": "视频加载中...",
     "videoPause": "暂停视频",

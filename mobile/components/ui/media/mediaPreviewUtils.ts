@@ -1,25 +1,22 @@
 import { Dimensions } from 'react-native'
 
+import { computeTileLayout } from './mediaLayout'
+import type { MediaTileLayout } from './mediaLayout'
 import type { MediaGridItem, ResolvedMediaSource } from './types'
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
-const GRID_GAP = 0
 
-export function getMediaTileSize(count: number, measuredContainerWidth?: number) {
+export function getMediaTileSize(
+  count: number,
+  measuredContainerWidth?: number,
+  aspectRatio?: number
+): MediaTileLayout {
   const safeMeasuredWidth =
     typeof measuredContainerWidth === 'number' && measuredContainerWidth > 0
       ? measuredContainerWidth
       : undefined
   const containerWidth = safeMeasuredWidth ?? SCREEN_WIDTH - 24
-  if (count === 1) {
-    return { width: containerWidth, height: 300 }
-  }
-  if (count === 2) {
-    const size = (containerWidth - GRID_GAP) / 2
-    return { width: size, height: 150 }
-  }
-  const size = (containerWidth - GRID_GAP * 2) / 3
-  return { width: size, height: size }
+  return computeTileLayout(count, containerWidth, aspectRatio, Dimensions.get('window').height)
 }
 
 export function getOptimizedMediaUri(uri: string, variant?: 'thumb' | 'opt'): string {

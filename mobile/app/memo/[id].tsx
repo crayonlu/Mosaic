@@ -259,6 +259,8 @@ export default function MemoDetailScreen() {
               thumbnailUri:
                 r.resourceType === 'video' ? resourcesApi.getThumbnailUrl(r.id) : undefined,
               type: r.resourceType as 'image' | 'video',
+              width: r.metadata?.width,
+              height: r.metadata?.height,
             }))}
             initialResourceIds={validResources.map(r => r.id)}
             uploadMemoId={memo.id}
@@ -321,6 +323,8 @@ export default function MemoDetailScreen() {
             thumbnailUri:
               r.resourceType === 'video' ? resourcesApi.getThumbnailUrl(r.id) : undefined,
             type: r.resourceType as 'image' | 'video',
+            width: r.metadata?.width,
+            height: r.metadata?.height,
           }))}
           initialResourceIds={validResources.map(r => r.id)}
           uploadMemoId={memo.id}

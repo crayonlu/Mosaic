@@ -306,7 +306,8 @@
   "components": {
     "memoCard": {
       "edited": "Edited",
-      "semantic": "Semantic"
+      "semantic": "Semantic",
+      "longImage": "Long image"
     },
     "videoLoading": "Video loading...",
     "videoPause": "Pause video",

@@ -9,6 +9,8 @@ export interface MediaGridItem {
   // remote image has actually loaded — avoids blank/broken thumbnails right
   // after memo creation while the server image is still being fetched.
   localUri?: string
+  width?: number
+  height?: number
 }
 
 export interface ResolvedMediaSource {

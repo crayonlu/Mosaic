@@ -71,6 +71,8 @@ export const MemoCard = React.memo(
               ? resourcesApi.getThumbnailUrl(resource.id)
               : undefined,
           localUri: localUriByResourceId[resource.id],
+          width: resource.metadata?.width,
+          height: resource.metadata?.height,
         })),
       [memo.resources, localUriByResourceId]
     )

@@ -57,6 +57,8 @@ export function MemoRevisionPage({
         type: r.resourceType,
         thumbnailUri: r.resourceType === 'video' ? resourcesApi.getThumbnailUrl(r.id) : undefined,
         localUri: localUriByResourceId[r.id],
+        width: r.metadata?.width,
+        height: r.metadata?.height,
       })),
     [memo.resources, localUriByResourceId]
   )

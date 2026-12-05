@@ -146,6 +146,8 @@ export async function createSelectedMediaItems(
       filename,
       mimeType,
       fileSize: asset.fileSize ?? undefined,
+      width: asset.width,
+      height: asset.height,
       metadata: {
         width: asset.width,
         height: asset.height,

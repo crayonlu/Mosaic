@@ -16,7 +16,7 @@
 | 项目                      | 版本来源              | 当前版本        |
 | ------------------------- | --------------------- | --------------- |
 | 根 workspace              | `package.json`        | `1.2.1`         |
-| Mobile (`@mosaic/mobile`) | `mobile/package.json` | `1.1.0`        |
+| Mobile (`@mosaic/mobile`) | `mobile/package.json` | `1.1.1`        |
 | Go 服务端                 | 发布标签              | `server-v1.1.5` |
 
 OpenAPI 契约版本独立于发布标签。此次新增的 `/openapi.json` 入口需发布更新后的 Go 镜像后才能在部署环境使用。健康检查的 `version` 由构建参数注入；未注入时为 `dev`。
