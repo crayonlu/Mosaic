@@ -137,7 +137,7 @@ func (s *AuthService) ChangePassword(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.users.SetPassword(ctx, id, hash, time.Now().Unix()); err != nil {
+	if err := s.users.SetPassword(ctx, id, hash, time.Now().UnixMilli()); err != nil {
 		return nil, domain.Internal(err)
 	}
 
@@ -169,7 +169,7 @@ func (s *AuthService) UpdateAvatar(ctx context.Context, userID, avatarURL string
 		return domain.User{}, domain.InvalidUUID(err)
 	}
 
-	user, err := s.users.SetAvatar(ctx, id, avatarURL, time.Now().Unix())
+	user, err := s.users.SetAvatar(ctx, id, avatarURL, time.Now().UnixMilli())
 	if errors.Is(err, domain.ErrNoRows) {
 		return domain.User{}, domain.UserNotFound()
 	}
@@ -195,7 +195,7 @@ func (s *AuthService) UpdateProfile(
 		return s.CurrentUser(ctx, userID)
 	}
 
-	user, err := s.users.SetProfile(ctx, id, username, avatarURL, time.Now().Unix())
+	user, err := s.users.SetProfile(ctx, id, username, avatarURL, time.Now().UnixMilli())
 	if errors.Is(err, domain.ErrNoRows) {
 		return domain.User{}, domain.UserNotFound()
 	}
@@ -224,7 +224,7 @@ func (s *AuthService) EnsureAdminUser(ctx context.Context, username, password st
 	if err != nil {
 		return err
 	}
-	if _, err := s.users.Create(ctx, username, hash, domain.RoleAdmin, false, time.Now().Unix()); err != nil {
+	if _, err := s.users.Create(ctx, username, hash, domain.RoleAdmin, false, time.Now().UnixMilli()); err != nil {
 		return domain.Internal(err)
 	}
 	return nil

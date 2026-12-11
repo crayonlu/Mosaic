@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11 — 业务时间戳统一为 Unix 毫秒
+
+- Go 生产服务端和 Rust 参考服务端的所有业务时间字段统一为 Unix epoch milliseconds：memo、diary、resource、bot、reply、sync、user、user_ai_config、app_settings。
+- JWT `exp`/`iat` 继续使用 Unix seconds（协议标准）；`diaries.date`、`target_date`、`diary_date` 继续使用 `YYYY-MM-DD` date 字符串。
+- 新增迁移 `20261204110000_unify_timestamp_units.sql`（Go goose + Rust 原始版本），把历史 `users`、`user_ai_configs`、`app_settings`、`server_ai_configs` 的秒值幂等转换为毫秒。
+- 移动端 API 类型/格式化继续按 Unix milliseconds 处理；`docs/server-api.md` 增加单位说明。
+- 新增断言：user 管理 API 返回毫秒时间戳，JWT `exp` 仍为秒；Go 全量测试、`-race`、迁移 parity 和 Rust 全量测试通过。
+
 ## 2026-12-11 — 媒体派生改为持久化任务 + 后台 worker
 
 - 上传路径只保存原文件并事务性写入 `resource_jobs`，不再在 HTTP 请求里同步生成视频缩略图，也不再 fire-and-forget 启动派生 goroutine。

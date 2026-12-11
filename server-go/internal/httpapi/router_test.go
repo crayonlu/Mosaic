@@ -346,7 +346,7 @@ type stubAuth struct {
 
 func newStubAuth(t *testing.T) *stubAuth {
 	t.Helper()
-	now := time.Now().Unix()
+	now := time.Now().UnixMilli()
 	return &stubAuth{user: domain.User{
 		ID:                 uuid.New(),
 		Username:           "alice",

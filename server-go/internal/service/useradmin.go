@@ -60,7 +60,7 @@ func (s *AdminService) CreateUser(
 		return domain.User{}, err
 	}
 
-	user, err := s.deps.Users.Create(ctx, username, hash, domain.RoleUser, true, time.Now().Unix())
+	user, err := s.deps.Users.Create(ctx, username, hash, domain.RoleUser, true, time.Now().UnixMilli())
 	if err != nil {
 		return domain.User{}, domain.Internal(err)
 	}
@@ -161,7 +161,7 @@ func (s *AdminService) UpdateManagedUser(
 	}
 
 	updated, err := s.deps.Users.UpdateManagedUser(
-		ctx, targetUUID, newIsActive, newRole, passwordHash, newMustChange, time.Now().Unix())
+		ctx, targetUUID, newIsActive, newRole, passwordHash, newMustChange, time.Now().UnixMilli())
 	if errors.Is(err, domain.ErrNoRows) {
 		return domain.User{}, domain.UserNotFound()
 	}

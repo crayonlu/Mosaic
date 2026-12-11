@@ -689,7 +689,7 @@ impl ResourceService {
             }
         };
 
-        let now = Utc::now().timestamp();
+        let now = Utc::now().timestamp_millis();
         sqlx::query("UPDATE users SET avatar_url = $1, updated_at = $2 WHERE id = $3")
             .bind(&url)
             .bind(now)

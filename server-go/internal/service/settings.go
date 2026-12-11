@@ -133,7 +133,7 @@ func (s *UserAIConfigService) Upsert(
 		return domain.UserAIConfig{}, domain.InvalidUUID(err)
 	}
 
-	saved, err := s.configs.Upsert(ctx, id, config, time.Now().Unix())
+	saved, err := s.configs.Upsert(ctx, id, config, time.Now().UnixMilli())
 	if err != nil {
 		return domain.UserAIConfig{}, domain.Internal(err)
 	}

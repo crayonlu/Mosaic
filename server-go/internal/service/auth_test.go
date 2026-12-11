@@ -40,6 +40,10 @@ func TestLoginIssuesUsableTokens(t *testing.T) {
 	if refreshClaims.ExpiresAt <= claims.ExpiresAt {
 		t.Error("refresh token should outlive the access token")
 	}
+	// JWT NumericDate values are Unix seconds, unlike business timestamps.
+	if claims.ExpiresAt < 1_000_000_000 || claims.ExpiresAt >= 1_000_000_000_000 {
+		t.Errorf("JWT exp = %d, want Unix seconds", claims.ExpiresAt)
+	}
 }
 
 func TestLoginFailures(t *testing.T) {
@@ -213,7 +217,7 @@ func newUser(t *testing.T, username, password, role string, active bool) domain.
 	if err != nil {
 		t.Fatalf("HashPassword: %v", err)
 	}
-	now := time.Now().Unix()
+	now := time.Now().UnixMilli()
 	return domain.User{
 		ID:           uuid.New(),
 		Username:     username,

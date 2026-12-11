@@ -39,8 +39,8 @@ func TestCreateUserReturnsManagedUserFields(t *testing.T) {
 	if created.Role != domain.RoleUser || !created.IsActive || !created.MustChangePassword {
 		t.Errorf("created flags = %+v", created)
 	}
-	if created.CreatedAt == 0 || created.UpdatedAt == 0 {
-		t.Errorf("created timestamps = %+v", created)
+	if created.CreatedAt < 1_000_000_000_000 || created.UpdatedAt < 1_000_000_000_000 {
+		t.Errorf("created timestamps are not Unix milliseconds: %+v", created)
 	}
 
 	rejected := postJSON(t, router, "/admin/api/users",

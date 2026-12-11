@@ -28,7 +28,7 @@ impl AuthService {
             .await?;
 
         if exists == 0 {
-            let now = chrono::Utc::now().timestamp();
+            let now = chrono::Utc::now().timestamp_millis();
             let password_hash = bcrypt::hash(password, bcrypt::DEFAULT_COST)
                 .map_err(|_| AppError::Internal("Password hashing failed".to_string()))?;
 
@@ -144,7 +144,7 @@ impl AuthService {
         let new_hash = hash(&req.new_password, DEFAULT_COST)
             .map_err(|_| AppError::Internal("Password hashing failed".to_string()))?;
 
-        let now = Utc::now().timestamp();
+        let now = Utc::now().timestamp_millis();
 
         sqlx::query(
             "UPDATE users SET password_hash = $1, must_change_password = false, updated_at = $2 WHERE id = $3",
@@ -186,7 +186,7 @@ impl AuthService {
             .await?
             .ok_or(AppError::UserNotFound)?;
 
-        let now = Utc::now().timestamp();
+        let now = Utc::now().timestamp_millis();
 
         let updated_user = sqlx::query_as::<_, User>(
             "UPDATE users SET avatar_url = $1, updated_at = $2 WHERE id = $3
@@ -212,7 +212,7 @@ impl AuthService {
             .await?
             .ok_or(AppError::UserNotFound)?;
 
-        let now = Utc::now().timestamp();
+        let now = Utc::now().timestamp_millis();
 
         if username.is_none() && avatar_url.is_none() {
             return Ok(UserResponse::from(user));
@@ -329,7 +329,7 @@ impl AuthService {
             ));
         }
 
-        let now = chrono::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp_millis();
         let password_hash = bcrypt::hash(&req.password, bcrypt::DEFAULT_COST)
             .map_err(|_| AppError::Internal("Password hashing failed".to_string()))?;
 
@@ -406,7 +406,7 @@ impl AuthService {
             .await?
             .ok_or(AppError::UserNotFound)?;
 
-        let now = Utc::now().timestamp();
+        let now = Utc::now().timestamp_millis();
         let new_is_active = req.is_active.unwrap_or(user.is_active);
         let new_role = req.role.as_deref().unwrap_or(&user.role).to_string();
 

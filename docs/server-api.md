@@ -1,3 +1,5 @@
+> 所有业务时间字段（`createdAt`、`updatedAt` 等）均为 Unix 毫秒时间戳；JWT 的 `exp`/`iat` 仍为 Unix 秒；`date`/`targetDate` 等日期字段为 `YYYY-MM-DD` 字符串。
+
 # Mosaic Server API 文档
 
 > 对照基线：Go 服务端 `server-v1.1.5`；本次源码新增 OpenAPI 入口

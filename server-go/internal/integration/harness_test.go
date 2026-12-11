@@ -287,7 +287,7 @@ func seedUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	}
 
 	var id uuid.UUID
-	now := time.Now().Unix()
+	now := time.Now().UnixMilli()
 	if err := pool.QueryRow(context.Background(),
 		`INSERT INTO users (username, password_hash, role, must_change_password, is_active, created_at, updated_at)
 		 VALUES ($1, $2, 'admin', false, true, $3, $3) RETURNING id`,
@@ -302,7 +302,7 @@ func seedUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 func seedUserAIConfig(t *testing.T, pool *pgxpool.Pool, userID uuid.UUID) {
 	t.Helper()
 
-	now := time.Now().Unix()
+	now := time.Now().UnixMilli()
 	if _, err := pool.Exec(context.Background(),
 		`INSERT INTO user_ai_configs (user_id, provider, base_url, api_key, model, temperature,
 		        max_tokens, timeout_seconds, supports_vision, supports_thinking, created_at, updated_at)

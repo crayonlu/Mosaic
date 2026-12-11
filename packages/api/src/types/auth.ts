@@ -9,7 +9,9 @@ export interface User {
   avatarUrl?: string
   role: string
   mustChangePassword: boolean
+  /** Unix epoch milliseconds. */
   createdAt: number
+  /** Unix epoch milliseconds. */
   updatedAt: number
 }
 

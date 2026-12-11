@@ -37,7 +37,7 @@ func (s *ResourceService) UploadAvatar(
 		}
 	}
 
-	user, err := s.avatars.SetAvatar(ctx, userUUID, url, time.Now().Unix())
+	user, err := s.avatars.SetAvatar(ctx, userUUID, url, time.Now().UnixMilli())
 	if errors.Is(err, domain.ErrNoRows) {
 		return domain.User{}, domain.UserNotFound()
 	}

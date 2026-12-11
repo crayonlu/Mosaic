@@ -53,7 +53,7 @@ impl UserAiConfigService {
         user_id: &Uuid,
         req: UpsertUserAiConfigRequest,
     ) -> Result<UserAiConfig, AppError> {
-        let now = chrono::Utc::now().timestamp();
+        let now = chrono::Utc::now().timestamp_millis();
 
         let config = sqlx::query_as::<_, UserAiConfig>(
             "INSERT INTO user_ai_configs (user_id, provider, base_url, api_key, model, temperature, max_tokens,
