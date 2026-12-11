@@ -96,38 +96,61 @@ func run() error {
 // application is the wired server: the HTTP handler plus the background work it
 // owns.
 type application struct {
-	handler http.Handler
-	aiDiary *service.AIDiaryService
+	handler   http.Handler
+	aiDiary   *service.AIDiaryService
+	resources *service.ResourceService
 }
 
 // startBackgroundWork runs the periodic jobs. Each is cancelled by the context
 // the process is shut down with.
 func (a *application) startBackgroundWork(ctx context.Context) {
-	if a.aiDiary == nil {
-		return
-	}
+	if a.aiDiary != nil {
+		go func() {
+			ticker := time.NewTicker(service.AIDiarySweepInterval)
+			defer ticker.Stop()
 
-	go func() {
-		ticker := time.NewTicker(service.AIDiarySweepInterval)
-		defer ticker.Stop()
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				claimed, err := a.aiDiary.ProcessDueJobs(ctx)
-				if err != nil {
-					slog.ErrorContext(ctx, "ai diary sweep failed", "err", err)
-					continue
-				}
-				if claimed > 0 {
-					slog.InfoContext(ctx, "ai diary sweep claimed jobs", "count", claimed)
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					claimed, err := a.aiDiary.ProcessDueJobs(ctx)
+					if err != nil {
+						slog.ErrorContext(ctx, "ai diary sweep failed", "err", err)
+						continue
+					}
+					if claimed > 0 {
+						slog.InfoContext(ctx, "ai diary sweep claimed jobs", "count", claimed)
+					}
 				}
 			}
-		}
-	}()
-	slog.Info("ai diary sweeper started", "interval", service.AIDiarySweepInterval)
+		}()
+		slog.Info("ai diary sweeper started", "interval", service.AIDiarySweepInterval)
+	}
+
+	if a.resources != nil {
+		go func() {
+			ticker := time.NewTicker(service.ResourceSweepInterval)
+			defer ticker.Stop()
+
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					claimed, err := a.resources.ProcessDueJobs(ctx)
+					if err != nil {
+						slog.ErrorContext(ctx, "resource sweep failed", "err", err)
+						continue
+					}
+					if claimed > 0 {
+						slog.InfoContext(ctx, "resource sweep claimed jobs", "count", claimed)
+					}
+				}
+			}
+		}()
+		slog.Info("resource sweeper started", "interval", service.ResourceSweepInterval)
+	}
 }
 
 // build wires every collaborator. Each dependency is a required argument, so a
@@ -234,6 +257,7 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		Version:    httpapi.Version,
 	})
 
+	resourceService := newResourceService(cfg, pool, blobs, resourceStore, userStore, chatConfigs, completer)
 	handler := httpapi.New(httpapi.Deps{
 		Auth:           authService,
 		JWTSecret:      cfg.JWTSecret,
@@ -243,7 +267,7 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		MemoSearch:   service.NewHybridSearchService(store.NewHybridSearchStore(pool), settings.Timezone),
 		Embedder:     memoryEmbeddings,
 		Diaries:      service.NewDiaryService(store.NewDiaryStore(pool)),
-		Resources:    newResourceService(cfg, pool, blobs, resourceStore, userStore, chatConfigs, completer),
+		Resources:    resourceService,
 		Stats:        service.NewStatsService(store.NewStatsStore(pool), settings),
 		Sync:         service.NewSyncService(store.NewSyncStore(pool)),
 		UserAIConfig: userAIConfigs,
@@ -256,7 +280,11 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		ParseTags: aiclient.ParseTagList,
 	})
 
-	return &application{handler: handler, aiDiary: aiDiaryService}, nil
+	return &application{
+		handler:   handler,
+		aiDiary:   aiDiaryService,
+		resources: resourceService,
+	}, nil
 }
 
 func newResourceService(
@@ -277,5 +305,5 @@ func newResourceService(
 		cfg.StorageType,
 		configs,
 		completions,
-	)
+	).WithResourceJobs(resourceStore)
 }

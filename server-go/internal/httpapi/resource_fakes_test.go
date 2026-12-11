@@ -40,6 +40,49 @@ func (f *fakeResourceStore) Create(_ context.Context, resource domain.Resource) 
 	return resource, nil
 }
 
+func (f *fakeResourceStore) CreateWithJobs(
+	_ context.Context,
+	resource domain.Resource,
+	_ []string,
+	_, _ int64,
+) (domain.Resource, error) {
+	return f.Create(context.Background(), resource)
+}
+
+func (f *fakeResourceStore) ByID(
+	_ context.Context,
+	resourceID uuid.UUID,
+) (domain.Resource, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	resource, ok := f.resources[resourceID]
+	if !ok {
+		return domain.Resource{}, domain.ErrNoRows
+	}
+	return resource, nil
+}
+
+func (f *fakeResourceStore) MergeMetadata(
+	_ context.Context,
+	resourceID uuid.UUID,
+	patch map[string]any,
+) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	resource, ok := f.resources[resourceID]
+	if !ok {
+		return domain.ErrNoRows
+	}
+	if resource.Metadata == nil {
+		resource.Metadata = map[string]any{}
+	}
+	for key, value := range patch {
+		resource.Metadata[key] = value
+	}
+	f.resources[resourceID] = resource
+	return nil
+}
+
 func (f *fakeResourceStore) ByIDForUser(
 	_ context.Context,
 	userID, resourceID uuid.UUID,

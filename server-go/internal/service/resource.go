@@ -27,12 +27,25 @@ const (
 type ResourceStore interface {
 	MemoExists(ctx context.Context, userID, memoID uuid.UUID) (bool, error)
 	Create(ctx context.Context, resource domain.Resource) (domain.Resource, error)
+	CreateWithJobs(ctx context.Context, resource domain.Resource, jobTypes []string, runAfter, now int64) (domain.Resource, error)
+	ByID(ctx context.Context, resourceID uuid.UUID) (domain.Resource, error)
 	ByIDForUser(ctx context.Context, userID, resourceID uuid.UUID, liveOnly bool) (domain.Resource, error)
 	ByIDForMemoOwner(ctx context.Context, userID, resourceID uuid.UUID) (domain.Resource, error)
 	SetAIDescription(ctx context.Context, resourceID, userID uuid.UUID, description string, now int64) (bool, error)
 	List(ctx context.Context, userID uuid.UUID, limit, offset int64) ([]domain.Resource, int64, error)
 	UpdateMetadata(ctx context.Context, resourceID uuid.UUID, metadata map[string]any) error
+	MergeMetadata(ctx context.Context, resourceID uuid.UUID, patch map[string]any) error
 	SoftDelete(ctx context.Context, resourceID uuid.UUID, now int64) error
+}
+
+// ResourceJobStore is the durable derivative queue. The worker uses this
+// interface; the upload path writes jobs through ResourceStore.CreateWithJobs
+// so resource and task rows share one transaction.
+type ResourceJobStore interface {
+	EnqueueJobs(ctx context.Context, resourceID uuid.UUID, jobTypes []string, runAfter, now int64) error
+	ClaimDueJobs(ctx context.Context, now, staleBefore int64, limit int) ([]domain.ResourceJob, error)
+	CompleteJob(ctx context.Context, resourceID uuid.UUID, jobType string, now int64) error
+	FailJob(ctx context.Context, resourceID uuid.UUID, jobType, lastError string, runAfter, now int64) error
 }
 
 // BlobStore stores uploaded bytes. Its method set matches the storage backend
@@ -112,6 +125,7 @@ type ResourceService struct {
 	storageType config.StorageType
 	configs     ChatConfigProvider
 	completions CompletionClient
+	jobs        ResourceJobStore
 }
 
 // NewResourceService wires every collaborator the service needs. None is
@@ -136,6 +150,13 @@ func NewResourceService(
 		configs:     configs,
 		completions: completions,
 	}
+}
+
+// WithResourceJobs attaches the durable derivative queue. Tests that only
+// exercise upload/download can leave it nil; production wires it to the store.
+func (s *ResourceService) WithResourceJobs(jobs ResourceJobStore) *ResourceService {
+	s.jobs = jobs
+	return s
 }
 
 // UploadResource stores an uploaded file and returns the created resource.
@@ -170,16 +191,9 @@ func (s *ResourceService) UploadResource(
 	if _, err := s.blobs.Put(ctx, storagePath, data, mimeType); err != nil {
 		return ResourceView{}, move(err)
 	}
-	go s.deriveRenditions(userUUID.String(), resourceID, mimeType, data)
-
-	if strings.HasPrefix(mimeType, "video/") {
-		if path, ok := s.generateVideoThumbnail(ctx, userUUID.String(), resourceID, data); ok {
-			metadata = domain.WithThumbnail(metadata, path, thumbnailMIMEType)
-		}
-	}
 
 	now := time.Now().UnixMilli()
-	created, err := s.store.Create(ctx, domain.Resource{
+	created, err := s.store.CreateWithJobs(ctx, domain.Resource{
 		ID:          resourceID,
 		MemoID:      req.MemoID,
 		UserID:      userUUID,
@@ -192,15 +206,12 @@ func (s *ResourceService) UploadResource(
 		Metadata:    metadata,
 		CreatedAt:   now,
 		UpdatedAt:   now,
-	})
+	}, domain.ResourceJobTypesForMime(mimeType), now, now)
 	if err != nil {
+		// The original object was already written; do not leave an orphan blob
+		// behind when the resource/job transaction fails.
+		_ = s.blobs.Delete(ctx, storagePath)
 		return ResourceView{}, move(err)
-	}
-
-	// An uploaded image earns a best-effort description off the request path.
-	if strings.HasPrefix(mimeType, "image/") {
-		detached := context.WithoutCancel(ctx)
-		go s.describeImage(detached, userUUID, resourceID, storagePath, mimeType)
 	}
 
 	return s.view(ctx, created)
@@ -243,7 +254,7 @@ func (s *ResourceService) PresignedUpload(
 		metadata = map[string]any{}
 	}
 	now := time.Now().UnixMilli()
-	if _, err := s.store.Create(ctx, domain.Resource{
+	if _, err := s.store.CreateWithJobs(ctx, domain.Resource{
 		ID:          resourceID,
 		MemoID:      req.MemoID,
 		UserID:      userUUID,
@@ -256,7 +267,7 @@ func (s *ResourceService) PresignedUpload(
 		Metadata:    metadata,
 		CreatedAt:   now,
 		UpdatedAt:   now,
-	}); err != nil {
+	}, domain.ResourceJobTypesForMime(req.MimeType), now+10_000, now); err != nil {
 		return PresignedUploadResponse{}, move(err)
 	}
 

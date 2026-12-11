@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11 — 媒体派生改为持久化任务 + 后台 worker
+
+- 上传路径只保存原文件并事务性写入 `resource_jobs`，不再在 HTTP 请求里同步生成视频缩略图，也不再 fire-and-forget 启动派生 goroutine。
+- 新增资源任务表（Go goose + Rust 原始迁移，PK 为 `resource_id + job_type`），后台 worker 用 `FOR UPDATE SKIP LOCKED` 领取，按类型生成图片/视频缩略图、optimized 和图片 AI 描述。
+- 失败任务记录 `last_error`、`attempts`，指数退避重试，达到上限进入 `failed`；重复入队/重复执行/并发 worker 通过唯一键、原子 metadata merge 和 `SetAIDescription` 空值保护保持幂等。
+- 下载路径只读取已有派生；缺失时回退原文件并投递任务，不在请求内执行 ffmpeg/图像处理。
+- 新增 service 单测、真实 PostgreSQL integration 测试、迁移 parity、全量 `go test ./...` 与 `-race` 证据；不引入任何外部消息队列。
+- 生产链路建议：先以 DB job + 进程内 worker 运行；多实例、视频转码或高并发需求出现后再替换消费端为 Redis Streams/SQS/Asynq。
+
 ## 2026-12-04 — v1.1.1 单图自适应展示
 
 - 单图改为宽度固定、高度按图片宽高比自适应：宽图完整显示，不裁两侧。

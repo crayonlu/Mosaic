@@ -4,6 +4,7 @@
 
 ## 服务端
 
+- 媒体派生已改为 `resource_jobs` 持久化任务 + 后台 worker；上传请求不再同步执行 ffmpeg/图像处理，缺失派生按需入队。
 - Go 服务端已完成生产切流，当前部署为 `v1.1.0`。
 - 查询参数与分页默认值按接口区分，兼容拼写见 [API 文档](./server-api.md) 和 [OpenAPI](../server-go/internal/httpapi/openapi.json)。
 - 缺少可用查询向量时，语义搜索使用关键词结果；缺少 memo 嵌入时，相关记忆检索会使用近期记录。
