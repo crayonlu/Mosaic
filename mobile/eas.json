@@ -18,6 +18,15 @@
       "android": {
         "buildType": "app-bundle"
       }
+    },
+    "e2e-test": {
+      "withoutCredentials": true,
+      "ios": {
+        "simulator": true
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }

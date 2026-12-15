@@ -1,7 +1,6 @@
-import { useThemeStore } from '@/stores/themeStore'
-import type { ComponentRef, ReactNode } from 'react'
-import { useRef, useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { MenuView, type MenuAction } from '@expo/ui/community/menu'
+import type { ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 
 export interface HeaderMenuItem {
   label: string
@@ -16,107 +15,38 @@ interface HeaderActionMenuProps {
   accessibilityLabel?: string
 }
 
-/** Dropdown menu anchored below the header trigger, opened from a header button. */
+/**
+ * Header dropdown menu backed by the Expo UI community MenuView (SwiftUI Menu on
+ * iOS, Material 3 DropdownMenu on Android).
+ *
+ * `icon` is accepted for API compatibility but not forwarded: the native menu
+ * action image accepts an SF Symbol name or image source, not an arbitrary
+ * React element.
+ */
 export function HeaderActionMenu({ trigger, items, accessibilityLabel }: HeaderActionMenuProps) {
-  const { theme } = useThemeStore()
-  const triggerRef = useRef<ComponentRef<typeof Pressable>>(null)
-  const [open, setOpen] = useState(false)
-  const [menuTop, setMenuTop] = useState(56)
-
-  const handleOpen = () => {
-    triggerRef.current?.measure((_x, _y, _w, h, _pageX, pageY) => {
-      setMenuTop(pageY + h + 4)
-      setOpen(true)
-    })
-  }
-
-  const handlePressItem = (item: HeaderMenuItem) => {
-    setOpen(false)
-    item.onPress()
-  }
+  const actions: MenuAction[] = items.map((item, index) => ({
+    id: String(index),
+    title: item.label,
+    attributes: item.destructive ? { destructive: true } : undefined,
+  }))
 
   return (
-    <View>
-      <Pressable
-        ref={triggerRef}
-        onPress={handleOpen}
-        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        style={styles.trigger}
-        accessibilityLabel={accessibilityLabel}
-      >
+    <MenuView
+      actions={actions}
+      onPressAction={event => {
+        const item = items[Number(event.nativeEvent.event)]
+        item?.onPress()
+      }}
+    >
+      <View style={styles.trigger} accessible accessibilityLabel={accessibilityLabel}>
         {trigger}
-      </Pressable>
-
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setOpen(false)}
-      >
-        <Pressable style={styles.overlay} onPress={() => setOpen(false)}>
-          <View
-            style={[
-              styles.menu,
-              {
-                top: menuTop,
-                backgroundColor: theme.surface,
-                borderRadius: theme.radius.large,
-                ...theme.shadows.medium,
-              },
-            ]}
-          >
-            {items.map(item => (
-              <Pressable
-                key={item.label}
-                style={({ pressed }) => [
-                  styles.item,
-                  {
-                    paddingHorizontal: theme.spacingScale.medium,
-                    paddingVertical: theme.spacingScale.medium,
-                    opacity: pressed ? theme.state.pressedOpacity : 1,
-                  },
-                ]}
-                onPress={() => handlePressItem(item)}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              >
-                {item.icon ? <View style={styles.itemIcon}>{item.icon}</View> : null}
-                <Text
-                  style={[styles.itemLabel, { color: item.destructive ? theme.error : theme.text }]}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
-    </View>
+      </View>
+    </MenuView>
   )
 }
 
 const styles = StyleSheet.create({
   trigger: {
     padding: 4,
-  },
-  overlay: {
-    flex: 1,
-  },
-  menu: {
-    position: 'absolute',
-    right: 16,
-    minWidth: 168,
-    overflow: 'hidden',
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  itemIcon: {
-    marginRight: 10,
-  },
-  itemLabel: {
-    fontSize: 15,
-    fontWeight: '500',
   },
 })

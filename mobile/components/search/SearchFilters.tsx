@@ -1,11 +1,6 @@
 import { Badge, DatePickerSheet } from '@/components/ui'
 import { useThemeStore } from '@/stores/themeStore'
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetScrollView,
-  type BottomSheetBackdropProps,
-} from '@gorhom/bottom-sheet'
+import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet'
 import { useFocusEffect } from 'expo-router'
 import { Calendar, Filter } from 'lucide-react-native'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -64,19 +59,6 @@ export function SearchFilters({
   const sheetIndicatorStyle = useMemo(
     () => ({ backgroundColor: theme.textSecondary }),
     [theme.textSecondary]
-  )
-
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.35}
-        pressBehavior="close"
-      />
-    ),
-    []
   )
 
   const handleOpenFilters = () => {
@@ -166,7 +148,6 @@ export function SearchFilters({
           index={0}
           snapPoints={snapPoints}
           enablePanDownToClose
-          backdropComponent={renderBackdrop}
           backgroundStyle={sheetBgStyle}
           handleIndicatorStyle={sheetIndicatorStyle}
           keyboardBehavior="interactive"

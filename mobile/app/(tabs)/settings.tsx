@@ -824,7 +824,10 @@ export default function SettingsScreen() {
   )
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
+    <ScrollView
+      testID="settings-screen"
+      style={[styles.container, { backgroundColor: theme.background }]}
+    >
       <View style={styles.content}>
         {renderAccountSection()}
         {renderGeneralSection()}
@@ -918,6 +921,7 @@ const styles = StyleSheet.create({
   },
   appearanceControl: {
     width: 140,
+    alignItems: 'flex-end',
   },
   aiSettings: {
     paddingHorizontal: 12,

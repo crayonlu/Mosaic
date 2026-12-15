@@ -1,0 +1,53 @@
+# Not part of the default smoke suite (lives outside .maestro/flows).
+# Needs a reachable Mosaic server + a test account. Run with:
+#   E2E_SERVER_URL=https://... E2E_USERNAME=... E2E_PASSWORD=... \
+#     maestro test mobile/.maestro/optional/auth-smoke.yaml
+appId: xyz.cyncyn.mosaic
+name: Authenticated smoke — login, home, open search
+tags:
+  - requires-backend
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'theme-option-quietPaper'
+- tapOn:
+    id: 'theme-picker-continue'
+- tapOn:
+    id: 'setup-server-url'
+- inputText: ${E2E_SERVER_URL}
+- hideKeyboard
+- tapOn:
+    id: 'setup-test-connection'
+- extendedWaitUntil:
+    visible:
+      id: 'setup-connection-success'
+    timeout: 15000
+- tapOn:
+    id: 'setup-username'
+- inputText: ${E2E_USERNAME}
+- tapOn:
+    id: 'setup-password'
+- inputText: ${E2E_PASSWORD}
+# Changing an input resets connectionStatus to idle, so test the connection again.
+- hideKeyboard
+- tapOn:
+    id: 'setup-test-connection'
+- extendedWaitUntil:
+    visible:
+      id: 'setup-connection-success'
+    timeout: 15000
+- tapOn:
+    id: 'setup-start'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 15000
+- waitForAnimationToEnd
+- tapOn:
+    id: 'tab-search'
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: 'search-screen'
+    timeout: 10000
