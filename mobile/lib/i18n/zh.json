@@ -370,10 +370,18 @@
     "loadingReference": "正在加载参考记录...",
     "noReference": "没有参考任何记录",
     "referenced": "参考了你 {{n}} 条以前的记录",
-    "thinkingTitle": "心路历程",
+    "thinkingTitle": "思考",
     "threadCount": "已追问 {{n}} 轮",
-    "toggleThinking": "展开/折叠心路历程",
-    "viewReference": "查看参考记录"
+    "toggleThinking": "展开或折叠思考",
+    "viewReference": "查看参考记录",
+    "referenceTitle": "参考记录",
+    "referenceSubtitle": "这些历史记忆被用于生成这条 memo 的 bot 回复",
+    "referenceCount": "{{count}} 条",
+    "referenceAll": "全部",
+    "referenceUsedBy": "被 {{count}} 个 bot 引用",
+    "referenceEmpty": "这次回复没有用到历史参考记录",
+    "referenceLoading": "正在加载参考记录…",
+    "referenceOpen": "查看 {{count}} 条参考记录"
   },
   "datePicker": {
     "fri": "五",
