@@ -7,9 +7,9 @@ import { useThemeStore } from '@/stores/themeStore'
 import { diariesApi } from '@mosaic/api'
 import { useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
-import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { Tabs } from 'expo-router'
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 import { Book, Calendar, Files, Search, Settings } from 'lucide-react-native'
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -78,54 +78,11 @@ const TabBarButton = ({
   ...props
 }: BottomTabBarButtonProps) => <Pressable {...props} />
 
-const GlassTabBarButton = ({
-  android_ripple: _androidRipple,
-  pressOpacity: _pressOpacity,
-  hoverEffect: _hoverEffect,
-  ref: _ref,
-  accessibilityState,
-  style,
-  children,
-  ...props
-}: BottomTabBarButtonProps) => {
-  const selected = accessibilityState?.selected === true
-
-  return (
-    <Pressable {...props} accessibilityState={accessibilityState} style={style}>
-      <GlassView
-        pointerEvents="none"
-        style={glassTabButtonStyles.pill}
-        glassEffectStyle={selected ? 'regular' : 'clear'}
-        isInteractive={false}
-      />
-      {children}
-    </Pressable>
-  )
-}
-
-const glassTabButtonStyles = StyleSheet.create({
-  pill: {
-    position: 'absolute',
-    left: 4,
-    right: 4,
-    top: 2,
-    bottom: 4,
-    borderRadius: 18,
-  },
-})
-
 export default function TabLayout() {
   const { t } = useTranslation()
   const theme = useThemeStore(s => s.theme)
   const queryClient = useQueryClient()
   const inactiveTabColor = `${theme.primary}90`
-  const useGlassTabBar =
-    Platform.OS === 'ios' && isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
-  const tabBarBackground = useGlassTabBar
-    ? () => (
-        <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="clear" isInteractive={false} />
-      )
-    : undefined
 
   useEffect(() => {
     const today = dayjs().format('YYYY-MM-DD')
@@ -137,41 +94,69 @@ export default function TabLayout() {
     })
   }, [queryClient])
 
+  if (Platform.OS === 'ios') {
+    return (
+      <NativeTabs>
+        <NativeTabs.Trigger name="index" testID="tab-home">
+          <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="book" />
+          <NativeTabs.Trigger.Label>{t('tabs.home')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="archive" testID="tab-archive">
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'folder', selected: 'folder.fill' }}
+            md="folder"
+          />
+          <NativeTabs.Trigger.Label>{t('tabs.archive')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="diaries" testID="tab-diaries">
+          <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+          <NativeTabs.Trigger.Label>{t('tabs.diaries')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="search" testID="tab-search">
+          <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+          <NativeTabs.Trigger.Label>{t('tabs.search')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="settings" testID="tab-settings">
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
+            md="settings"
+          />
+          <NativeTabs.Trigger.Label>{t('tabs.settings')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        {__DEV__ ? (
+          <NativeTabs.Trigger name="dev" testID="tab-dev">
+            <NativeTabs.Trigger.Icon
+              sf={{ default: 'hammer', selected: 'hammer.fill' }}
+              md="build"
+            />
+            <NativeTabs.Trigger.Label>Dev</NativeTabs.Trigger.Label>
+          </NativeTabs.Trigger>
+        ) : null}
+      </NativeTabs>
+    )
+  }
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: inactiveTabColor,
-        tabBarBackground,
-        tabBarStyle: useGlassTabBar
-          ? {
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: 'transparent',
-              borderTopWidth: 0,
-              height: 54,
-              paddingBottom: 2,
-              paddingTop: 2,
-            }
-          : {
-              backgroundColor: theme.background,
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: theme.border,
-              height: 54,
-              paddingBottom: 2,
-              paddingTop: 2,
-              ...theme.shadows.subtle,
-              shadowOffset: { width: 0, height: -1 },
-            },
+        tabBarStyle: {
+          backgroundColor: theme.background,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: theme.border,
+          height: 54,
+          paddingBottom: 2,
+          paddingTop: 2,
+          ...theme.shadows.subtle,
+          shadowOffset: { width: 0, height: -1 },
+        },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '500',
         },
-        tabBarButton:
-          Platform.OS === 'web' ? undefined : useGlassTabBar ? GlassTabBarButton : TabBarButton,
+        tabBarButton: Platform.OS === 'web' ? undefined : TabBarButton,
         tabBarIconStyle: {
           marginTop: 0,
         },
