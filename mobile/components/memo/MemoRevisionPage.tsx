@@ -1,12 +1,9 @@
 import { BotReplyList } from '@/components/bot/BotReplyList'
-import { MemoReferenceSheet } from '@/components/bot/MemoReferenceSheet'
-import { countUniqueReferences } from '@/components/bot/memoReferenceUtils'
 import { MarkdownRenderer } from '@/components/editor/MarkdownRenderer'
 import { EditableAISummary } from '@/components/memo/EditableAISummary'
 import { DraggableImageGrid } from '@/components/ui'
 import type { MediaGridItem } from '@/components/ui/DraggableImageGrid'
 import { useAuthHeaders } from '@/hooks/useAuthHeaders'
-import { useMemoMemoryContexts } from '@/lib/query'
 import { useTranslation } from 'react-i18next'
 import { stringUtils } from '@/lib/utils/string'
 import { useLocalResourceUriStore } from '@/stores/localResourceUriStore'
@@ -14,8 +11,7 @@ import { useThemeStore } from '@/stores/themeStore'
 import type { BotReply, MemoRevision, MemoWithResources } from '@mosaic/api'
 import { resourcesApi } from '@mosaic/api'
 import { router } from 'expo-router'
-import { BookOpen, ChevronRight } from 'lucide-react-native'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, { Easing, FadeIn } from 'react-native-reanimated'
 
@@ -52,20 +48,6 @@ export function MemoRevisionPage({
   const timeLabel = isFirstRevision
     ? t('memoRevision.createdAt', { time: stringUtils.formatDateTime(timestamp) })
     : t('memoRevision.updatedAt', { time: stringUtils.formatDateTime(timestamp) })
-
-  const [referenceOpen, setReferenceOpen] = useState(false)
-  const { data: memoContexts, isLoading: contextsLoading } = useMemoMemoryContexts(memo.id, {
-    enabled: isLatest,
-  })
-  const referenceCount = countUniqueReferences(memoContexts?.contexts)
-  const botNames = useMemo(
-    () => Object.fromEntries((botReplies ?? []).map(reply => [reply.bot.id, reply.bot.name])),
-    [botReplies]
-  )
-
-  useEffect(() => {
-    setReferenceOpen(false)
-  }, [memo.id])
 
   const mediaItems: MediaGridItem[] = useMemo(
     () =>
@@ -161,37 +143,12 @@ export function MemoRevisionPage({
       </View>
 
       {isLatest && botReplies && (
-        <>
-          {referenceCount > 0 ? (
-            <Pressable
-              onPress={() => setReferenceOpen(true)}
-              style={styles.referenceEntry}
-              accessibilityRole="button"
-              accessibilityLabel={t('botReply.referenceOpen', { count: referenceCount })}
-            >
-              <BookOpen size={14} color={theme.textSecondary} />
-              <Text style={[styles.referenceEntryText, { color: theme.textSecondary }]}>
-                {t('botReply.referenceTitle')} ·{' '}
-                {t('botReply.referenceCount', { count: referenceCount })}
-              </Text>
-              <ChevronRight size={14} color={theme.textTertiary} />
-            </Pressable>
-          ) : null}
-          <BotReplyList
-            replies={botReplies}
-            revisionNumber={revision?.revisionNumber}
-            onReply={onBotReply}
-            onMemoNavigate={id => router.push(`/memo/${id}`)}
-          />
-          <MemoReferenceSheet
-            visible={referenceOpen}
-            contexts={memoContexts?.contexts}
-            isLoading={contextsLoading}
-            botNames={botNames}
-            onClose={() => setReferenceOpen(false)}
-            onMemoNavigate={id => router.push(`/memo/${id}`)}
-          />
-        </>
+        <BotReplyList
+          replies={botReplies}
+          revisionNumber={revision?.revisionNumber}
+          onReply={onBotReply}
+          onMemoNavigate={id => router.push(`/memo/${id}`)}
+        />
       )}
     </ScrollView>
   )
@@ -205,18 +162,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingTop: 8,
     paddingBottom: 20,
-  },
-  referenceEntry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  referenceEntryText: {
-    fontSize: 12,
-    lineHeight: 18,
-    flex: 1,
   },
   aiSummaryContainer: {
     marginHorizontal: 16,

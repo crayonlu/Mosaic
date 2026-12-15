@@ -1,5 +1,4 @@
 import { toast } from '@/components/ui'
-import { ThinkingDisclosure } from '@/components/bot/ThinkingDisclosure'
 import { MediaPreviewModal } from '@/components/ui/media/MediaPreviewModal'
 import { resolveMediaSource } from '@/components/ui/media/mediaPreviewUtils'
 import type { ResolvedMediaSource } from '@/components/ui/media/types'
@@ -23,7 +22,7 @@ import { resourcesApi, type BotReply, type BotThreadMessage } from '@mosaic/api'
 import * as Crypto from 'expo-crypto'
 import { useImageQualityStore } from '@/stores/imageQualityStore'
 import { Image } from 'expo-image'
-import { ImagePlus, Send, X } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, ImagePlus, Lightbulb, Send, X } from 'lucide-react-native'
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Modal,
@@ -46,6 +45,36 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type DisplayMessage = BotThreadMessage & { previewUris?: string[] }
+
+function ThinkingContentBlock({ content, theme }: { content: string; theme: any }) {
+  const [expanded, setExpanded] = useState(false)
+  const { t } = useTranslation()
+  return (
+    <View style={[styles.thinkingContainer, { backgroundColor: theme.surfaceMuted }]}>
+      <TouchableOpacity
+        onPress={() => setExpanded(v => !v)}
+        style={styles.thinkingHeader}
+        activeOpacity={0.7}
+        accessibilityLabel={t('botThread.toggleThinking')}
+      >
+        <Lightbulb size={14} color={theme.textSecondary} />
+        <Text style={[styles.thinkingTitle, { color: theme.textSecondary }]}>
+          {t('botThread.thinkingTitle')}
+        </Text>
+        {expanded ? (
+          <ChevronUp size={14} color={theme.textSecondary} style={{ marginLeft: 'auto' }} />
+        ) : (
+          <ChevronDown size={14} color={theme.textSecondary} style={{ marginLeft: 'auto' }} />
+        )}
+      </TouchableOpacity>
+      {expanded && (
+        <View>
+          <Text style={[styles.thinkingContent, { color: theme.textSecondary }]}>{content}</Text>
+        </View>
+      )}
+    </View>
+  )
+}
 
 function SkeletonBubbles() {
   const { theme } = useThemeStore()
@@ -421,7 +450,10 @@ export function BotThreadSheet({ visible, reply, onClose }: BotThreadSheetProps)
                                 : message.content}
                             </Text>
                             {!isUser && 'thinkingContent' in message && message.thinkingContent && (
-                              <ThinkingDisclosure content={message.thinkingContent} />
+                              <ThinkingContentBlock
+                                content={message.thinkingContent}
+                                theme={theme}
+                              />
                             )}
                             {(() => {
                               const mediaItems =
@@ -733,7 +765,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-
+  thinkingContainer: {
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: 6,
+  },
   thinkingHeader: {
     flexDirection: 'row',
     alignItems: 'center',
