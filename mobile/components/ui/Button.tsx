@@ -1,20 +1,7 @@
 import { useTheme } from '@/hooks/useTheme'
-import React, { JSX } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle,
-} from 'react-native'
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
+import { Button as ExpoButton, Host, Row, Text as ExpoText } from '@expo/ui'
+import type { JSX } from 'react'
+import { ActivityIndicator, StyleProp, StyleSheet, ViewStyle } from 'react-native'
 
 export interface ButtonProps {
   title?: string
@@ -43,19 +30,6 @@ export function Button({
 }: ButtonProps) {
   const { theme } = useTheme()
   const isInactive = disabled || loading
-  const scale = useSharedValue(1)
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }))
-
-  const handlePressIn = () => {
-    scale.value = withTiming(0.97, { duration: 100, easing: Easing.out(Easing.cubic) })
-  }
-
-  const handlePressOut = () => {
-    scale.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) })
-  }
 
   const getBackgroundColor = () => {
     if (isInactive) {
@@ -132,80 +106,60 @@ export function Button({
     }
   }
 
-  const getBorderColor = () => {
-    return 'transparent'
-  }
-
-  const getBorderWidth = () => {
-    return 0
-  }
+  const expoVariant =
+    variant === 'primary' || variant === 'danger'
+      ? 'filled'
+      : variant === 'secondary'
+        ? 'outlined'
+        : 'text'
 
   return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      disabled={isInactive}
-      style={style}
+    <Host
+      style={[styles.host, fullWidth ? styles.fullWidth : null, style]}
+      seedColor={theme.primary}
     >
-      <Animated.View
-        style={[
-          styles.button,
-          {
-            backgroundColor: getBackgroundColor(),
-            paddingVertical: getPaddingVertical(),
-            paddingHorizontal: getPaddingHorizontal(),
-            width: fullWidth ? '100%' : undefined,
-            borderRadius: theme.radius.medium,
-            borderColor: getBorderColor(),
-            borderWidth: getBorderWidth(),
-            opacity: isInactive ? theme.state.disabledOpacity : 1,
-          },
-          animatedStyle,
-        ]}
+      <ExpoButton
+        variant={expoVariant}
+        onPress={onPress}
+        disabled={isInactive}
+        style={{
+          backgroundColor: getBackgroundColor(),
+          borderRadius: theme.radius.medium,
+          paddingVertical: getPaddingVertical(),
+          paddingHorizontal: getPaddingHorizontal(),
+          opacity: isInactive ? theme.state.disabledOpacity : 1,
+          width: fullWidth ? '100%' : undefined,
+        }}
       >
         {loading ? (
           <ActivityIndicator color={getTextColor()} size="small" />
         ) : (
-          <View style={styles.contentContainer}>
+          <Row spacing={8} alignment="center">
             {leftIcon}
-            {title && (
-              <Text
-                style={[
-                  styles.text,
-                  {
-                    color: getTextColor(),
-                    fontSize: getFontSize(),
-                  },
-                ]}
-                numberOfLines={1}
+            {title ? (
+              <ExpoText
+                textStyle={{
+                  color: getTextColor(),
+                  fontSize: getFontSize(),
+                  fontWeight: '500',
+                }}
               >
                 {title}
-              </Text>
-            )}
+              </ExpoText>
+            ) : null}
             {rightIcon}
-          </View>
+          </Row>
         )}
-      </Animated.View>
-    </Pressable>
+      </ExpoButton>
+    </Host>
   )
 }
 
 const styles = StyleSheet.create({
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 40,
+  host: {
+    alignSelf: 'flex-start',
   },
-  contentContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  text: {
-    fontWeight: '500',
-    textAlign: 'center',
+  fullWidth: {
+    alignSelf: 'stretch',
   },
 })

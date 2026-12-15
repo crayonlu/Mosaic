@@ -3,7 +3,7 @@ import { X } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View, type NativeSyntheticEvent } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import PagerView from 'react-native-pager-view'
+import PagerView, { type PagerViewRef } from '@expo/ui/community/pager-view'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -32,7 +32,7 @@ export function MediaPreviewModal({ items, initialIndex, onRequestClose }: Media
   const { t } = useTranslation()
   const { theme } = useThemeStore()
   const insets = useSafeAreaInsets()
-  const pagerRef = useRef<PagerView>(null)
+  const pagerRef = useRef<PagerViewRef>(null)
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [isImageZoomActive, setIsImageZoomActive] = useState(false)
   const handleZoomActiveChange = useCallback((val: boolean) => {

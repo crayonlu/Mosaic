@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 import { Dimensions } from 'react-native'
-import PagerView from 'react-native-pager-view'
+import type { PagerViewRef } from '@expo/ui/community/pager-view'
 import {
   Easing,
   runOnJS,
@@ -20,7 +20,7 @@ const STEP_INTERVAL_MS = 120
 
 interface UsePagerJumpAnimationOptions {
   /** The PagerView ref used to trigger native page transitions. */
-  pagerRef: React.RefObject<PagerView | null>
+  pagerRef: React.RefObject<PagerViewRef | null>
   /** Index of the centre slot (always the "current" page). */
   currentPageIndex: number
   /** Ref that mirrors `currentDate` for use inside callbacks without stale closures. */

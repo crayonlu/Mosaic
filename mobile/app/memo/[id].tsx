@@ -18,7 +18,7 @@ import { ChevronLeft, ChevronRight, MoreVertical, Pencil, Trash2 } from 'lucide-
 import { useCallback, useEffect, useRef, useMemo as useRNMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import PagerView from 'react-native-pager-view'
+import PagerView, { type PagerViewRef } from '@expo/ui/community/pager-view'
 
 function arraysEqual(a: unknown[], b: unknown[]): boolean {
   if (a.length !== b.length) return false
@@ -29,7 +29,7 @@ export default function MemoDetailScreen() {
   const { t } = useTranslation()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { theme } = useThemeStore()
-  const pagerRef = useRef<PagerView>(null)
+  const pagerRef = useRef<PagerViewRef>(null)
   const hasInitializedRef = useRef(false)
   const saveJumpRef = useRef(false)
 

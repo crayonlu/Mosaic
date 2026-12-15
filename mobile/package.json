@@ -15,11 +15,10 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@gorhom/bottom-sheet": "^5.2.14",
+    "@expo/ui": "~58.1.2",
     "@mosaic/api": "workspace:*",
     "@mosaic/sync": "workspace:*",
     "@mosaic/utils": "workspace:*",
-    "@react-native-masked-view/masked-view": "0.3.2",
     "@tanstack/react-query": "^5.90.20",
     "dayjs": "^1.11.19",
     "expo": "~58.0.17",
@@ -62,7 +61,6 @@
     "react-native-markdown-display": "^7.0.2",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-modules": "^0.37.1",
-    "react-native-pager-view": "9.0.7",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.10.1",
     "react-native-screens": "~4.30.0",

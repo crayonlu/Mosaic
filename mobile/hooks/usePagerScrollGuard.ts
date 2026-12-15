@@ -1,9 +1,9 @@
 import { useCallback, useRef } from 'react'
-import PagerView from 'react-native-pager-view'
+import type { PagerViewRef } from '@expo/ui/community/pager-view'
 
 interface UsePagerScrollGuardOptions {
   /** The ref to the PagerView instance. */
-  pagerRef: React.RefObject<PagerView | null>
+  pagerRef: React.RefObject<PagerViewRef | null>
   /** The slot index that is always considered "current" (centre of the window). */
   currentPageIndex: number
   /** External ref tracking which native pager slot is currently active. Owned by the caller. */
