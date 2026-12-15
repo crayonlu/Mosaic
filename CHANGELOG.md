@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 — v1.1.2 参考记录入口与思考披露优化
+
+- memo 详情页的“参考记录”从每个 BotReplyCard 的独立按钮收拢为 memo 级单入口（`BookOpen` icon + 参考记录 · N 条 + `ChevronRight`），点击打开 memo 级参考记录 Bottom Sheet；按 memo 去重、显示被多少 bot 引用，并可只看指定 bot 的 context。
+- `BotReplyCard` 不再渲染 `MemoryContextPanel` 和 per-bot `useMemoryContext` 查询；复用 `useMemoMemoryContexts` 一次取回全部 context。
+- “心路历程”改为共享 `ThinkingDisclosure`：无背景卡片、11px 行内 trigger（`Lightbulb`/`ChevronDown` icon，无 emoji），展开后左侧细线 + 12px 文本 maxHeight 160。
+- `BotThreadSheet` 同步使用共享 `ThinkingDisclosure`；新增 `countUniqueReferences` 去重 helper 及 2 个单测。
+- 移动端 `bun test` 11 pass、`tsc`/lint 通过。
 ## 2026-12-15 — Bot 回复改为朋友圈评论体（英文 prompt）
 
 - 自动回复从“AI 对 memo 做总结”改成“朋友在朋友圈评论”：新增 `momentsCommentRules`，必须 1-2 句、只接一个细节/情绪、禁止总结/分析/建议/复盘和“信息量/信号/流程”等分析词。

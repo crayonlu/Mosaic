@@ -372,8 +372,16 @@
     "referenced": "Referenced from {{n}} memo(s)",
     "thinkingTitle": "Thinking",
     "threadCount": "{{count}} replies",
-    "toggleThinking": "Thinking",
-    "viewReference": "View reference"
+    "toggleThinking": "Toggle thinking",
+    "viewReference": "View reference",
+    "referenceTitle": "References",
+    "referenceSubtitle": "Historical memories used for the bot replies to this memo",
+    "referenceCount": "{{count}} memo(s)",
+    "referenceAll": "All",
+    "referenceUsedBy": "Referenced by {{count}} bot(s)",
+    "referenceEmpty": "No historical references were used for these replies",
+    "referenceLoading": "Loading references…",
+    "referenceOpen": "View {{count}} references"
   },
   "datePicker": {
     "fri": "Fri",
