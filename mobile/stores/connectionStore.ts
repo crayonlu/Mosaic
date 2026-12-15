@@ -120,6 +120,10 @@ export const useConnectionStore = create<ConnectionStore>((set, get) => {
         signal: controller.signal,
       })
       if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          commit({ type: 'AUTH_EXPIRED', at: Date.now(), message: i18n.t('offline.authExpired') })
+          return
+        }
         const kind: Exclude<ConnectionErrorKind, 'auth'> =
           response.status >= 500 ? 'server' : 'config'
         commit({ type: 'HEALTH_FAILED', kind, at: Date.now(), message: eventMessage(kind) })

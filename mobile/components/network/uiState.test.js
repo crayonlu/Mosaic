@@ -52,6 +52,18 @@ describe('offline UI state wiring', () => {
     expect(store).toContain('HEALTH_FAILED')
   })
 
+  test('banner selectors are primitive and auth expiry is reachable from shipped 401 paths', () => {
+    const banner = read('components/network/ConnectionBanner.tsx')
+    expect(banner).not.toContain('useReadStatusStore(s => ({')
+    expect(banner).toContain('useReadStatusStore(s => s.isStale)')
+
+    const handler = read('hooks/useErrorHandler.ts')
+    expect(handler).toContain('reportAuthExpired(')
+    const layout = read('app/_layout.tsx')
+    expect(layout).toContain('apiClient.onAuthFailed')
+    expect(layout).toContain('reportAuthExpired(')
+  })
+
   test('write mutations route offline edits through the durable queue', () => {
     const mutations = read('lib/query/mutations/memoMutations.ts')
     for (const fn of ['queueCreateMemo', 'queueUpdateMemo', 'queueDeleteMemo']) {

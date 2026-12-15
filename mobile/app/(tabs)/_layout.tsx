@@ -78,6 +78,42 @@ const TabBarButton = ({
   ...props
 }: BottomTabBarButtonProps) => <Pressable {...props} />
 
+const GlassTabBarButton = ({
+  android_ripple: _androidRipple,
+  pressOpacity: _pressOpacity,
+  hoverEffect: _hoverEffect,
+  ref: _ref,
+  accessibilityState,
+  style,
+  children,
+  ...props
+}: BottomTabBarButtonProps) => {
+  const selected = accessibilityState?.selected === true
+
+  return (
+    <Pressable {...props} accessibilityState={accessibilityState} style={style}>
+      <GlassView
+        pointerEvents="none"
+        style={glassTabButtonStyles.pill}
+        glassEffectStyle={selected ? 'regular' : 'clear'}
+        isInteractive={false}
+      />
+      {children}
+    </Pressable>
+  )
+}
+
+const glassTabButtonStyles = StyleSheet.create({
+  pill: {
+    position: 'absolute',
+    left: 4,
+    right: 4,
+    top: 2,
+    bottom: 4,
+    borderRadius: 18,
+  },
+})
+
 export default function TabLayout() {
   const { t } = useTranslation()
   const theme = useThemeStore(s => s.theme)
@@ -87,11 +123,7 @@ export default function TabLayout() {
     Platform.OS === 'ios' && isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
   const tabBarBackground = useGlassTabBar
     ? () => (
-        <GlassView
-          style={StyleSheet.absoluteFill}
-          glassEffectStyle="regular"
-          isInteractive={false}
-        />
+        <GlassView style={StyleSheet.absoluteFill} glassEffectStyle="clear" isInteractive={false} />
       )
     : undefined
 

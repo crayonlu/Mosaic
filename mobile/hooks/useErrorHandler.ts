@@ -2,6 +2,7 @@ import { toast } from '@/components/ui/Toast'
 import i18n from '@/lib/i18n'
 import { useRouter } from 'expo-router'
 import { useCallback } from 'react'
+import { reportAuthExpired } from '@/lib/network/authFailure'
 import { useConnectionStore } from '../stores/connectionStore'
 
 type ErrorHandler = (error: unknown) => void
@@ -20,6 +21,7 @@ export function useErrorHandler(): ErrorHandler {
         const err = error as { status?: number; message?: string }
 
         if (err.status === 401) {
+          reportAuthExpired(useConnectionStore.getState().dispatch, i18n.t('offline.authExpired'))
           router.replace('/setup')
           return
         }

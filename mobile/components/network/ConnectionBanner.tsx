@@ -15,10 +15,7 @@ export function ConnectionBanner() {
   const phase = useConnectionStore(s => s.phase)
   const lastOnlineAt = useConnectionStore(s => s.lastOnlineAt)
   const checkServerReachability = useConnectionStore(s => s.checkServerReachability)
-  const readStatus = useReadStatusStore(s => ({
-    isStale: s.isStale,
-    source: s.source,
-  }))
+  const isStale = useReadStatusStore(s => s.isStale)
   const pending = usePendingWrites()
   useConnectivitySync()
 
@@ -27,7 +24,7 @@ export function ConnectionBanner() {
     void pending.refetch()
   }, [checkServerReachability, pending])
 
-  if (phase === 'online' && pending.count === 0 && !readStatus.isStale) return null
+  if (phase === 'online' && pending.count === 0 && !isStale) return null
 
   const lastSync = lastOnlineAt ? new Date(lastOnlineAt).toLocaleTimeString() : null
   let text = ''
@@ -54,7 +51,7 @@ export function ConnectionBanner() {
     Icon = RefreshCw
     text = t('offline.pending', { count: pending.count })
     actionLabel = null
-  } else if (readStatus.isStale) {
+  } else if (isStale) {
     Icon = CloudOff
     text = `${t('offline.cached')}${lastSync ? ` · ${lastSync}` : ''}`
     actionLabel = null

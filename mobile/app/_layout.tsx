@@ -1,5 +1,6 @@
 import ForceChangePassword from '@/components/auth/ForceChangePassword'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { reportAuthExpired } from '@/lib/network/authFailure'
 import { DevFpsOverlay } from '@/components/dev/FPSMonitor'
 import { MoodBackground } from '@/components/layout/MoodBackground'
 import { QueryProvider } from '@/components/QueryProvider'
@@ -16,6 +17,7 @@ import {
 } from '@/lib/native/safeProviders'
 import { useAuthStore } from '@/stores/authStore'
 import { useConnectionStore } from '@/stores/connectionStore'
+import { apiClient } from '@mosaic/api'
 import { useThemeStore } from '@/stores/themeStore'
 import { BottomSheetModalProvider } from '@expo/ui/community/bottom-sheet'
 import { Image } from 'expo-image'
@@ -97,6 +99,9 @@ export default function RootLayout() {
   }, [])
 
   useEffect(() => {
+    apiClient.onAuthFailed = () =>
+      reportAuthExpired(useConnectionStore.getState().dispatch, i18n.t('offline.authExpired'))
+
     const bootstrap = async () => {
       try {
         await initAuth()
