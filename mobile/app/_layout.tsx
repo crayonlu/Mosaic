@@ -25,16 +25,18 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 function SafeAreaContainer({
   children,
   backgroundColor,
+  disableBottomInset = false,
 }: {
   children: ReactNode
   backgroundColor: string
+  disableBottomInset?: boolean
 }) {
   const insets = useSafeAreaInsets()
 
@@ -45,7 +47,7 @@ function SafeAreaContainer({
         backgroundColor,
         paddingTop: insets.top,
         paddingRight: insets.right,
-        paddingBottom: insets.bottom,
+        paddingBottom: disableBottomInset ? 0 : insets.bottom,
         paddingLeft: insets.left,
       }}
     >
@@ -155,6 +157,7 @@ export default function RootLayout() {
   }, [isAuthenticated, isInitialized, segments])
 
   const isDiariesTab = segments.at(0) === '(tabs)' && segments.at(1) === 'diaries'
+  const isTabs = segments.at(0) === '(tabs)'
 
   const isAppReady = isInitialized && !isLoading
 
@@ -175,6 +178,7 @@ export default function RootLayout() {
                 <View style={{ flex: 1, backgroundColor: theme.background }}>
                   <SafeAreaContainer
                     backgroundColor={isDiariesTab ? 'transparent' : theme.background}
+                    disableBottomInset={isTabs && Platform.OS === 'ios'}
                   >
                     <MoodBackground />
                     <StatusBar style="auto" />
