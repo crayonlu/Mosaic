@@ -91,7 +91,7 @@ export default function SearchScreen() {
   }, [])
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View testID="search-screen" style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
         <SearchFilters
           selectedTags={selectedTags}
@@ -106,7 +106,12 @@ export default function SearchScreen() {
             setEndDate(end)
           }}
         />
-        <SearchInput value={query} onChangeText={setQuery} style={{ flex: 1 }} />
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          style={{ flex: 1 }}
+          testID="search-input"
+        />
       </View>
 
       <View style={styles.resultsContainer}>

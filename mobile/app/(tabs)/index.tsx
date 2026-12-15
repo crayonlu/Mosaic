@@ -84,7 +84,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View testID="home-screen" style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.listContainer}>
         <MemoList
           onMemoPress={handleMemoPress}

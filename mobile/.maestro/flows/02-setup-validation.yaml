@@ -1,0 +1,19 @@
+appId: xyz.cyncyn.mosaic
+name: Setup — invalid server URL shows validation error
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: 'theme-option-quietPaper'
+- tapOn:
+    id: 'theme-picker-continue'
+- assertVisible:
+    id: 'setup-screen'
+- tapOn:
+    id: 'setup-server-url'
+- inputText: 'not-a-url'
+- pressKey: Enter
+- assertVisible:
+    id: 'setup-error'

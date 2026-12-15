@@ -824,7 +824,10 @@ export default function SettingsScreen() {
   )
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
+    <ScrollView
+      testID="settings-screen"
+      style={[styles.container, { backgroundColor: theme.background }]}
+    >
       <View style={styles.content}>
         {renderAccountSection()}
         {renderGeneralSection()}

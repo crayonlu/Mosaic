@@ -106,6 +106,7 @@ export function MemoInput({
         {/* Input area: single-line collapsed, multiline expanded */}
         <View style={[styles.inputRow, isFocused && styles.inputRowExpanded]}>
           <TextInput
+            testID="memo-input"
             ref={inputRef}
             style={[
               styles.input,
@@ -154,6 +155,7 @@ export function MemoInput({
             </Pressable>
 
             <Pressable
+              testID="memo-submit"
               onPress={handleSubmit}
               disabled={disabled || !hasText}
               style={[

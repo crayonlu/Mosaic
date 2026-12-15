@@ -126,6 +126,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: t('tabs.home'),
+          tabBarButtonTestID: 'tab-home',
           tabBarIcon: ({ focused, color }) => (
             <TabIconWithDot focused={focused}>
               <Book size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -137,6 +138,7 @@ export default function TabLayout() {
         name="archive"
         options={{
           title: t('tabs.archive'),
+          tabBarButtonTestID: 'tab-archive',
           tabBarIcon: ({ focused, color }) => (
             <TabIconWithDot focused={focused}>
               <Files size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -148,6 +150,7 @@ export default function TabLayout() {
         name="diaries"
         options={{
           title: t('tabs.diaries'),
+          tabBarButtonTestID: 'tab-diaries',
           sceneStyle: {
             backgroundColor: 'transparent',
           },
@@ -162,6 +165,7 @@ export default function TabLayout() {
         name="search"
         options={{
           title: t('tabs.search'),
+          tabBarButtonTestID: 'tab-search',
           tabBarIcon: ({ focused, color }) => (
             <TabIconWithDot focused={focused}>
               <Search size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -173,6 +177,7 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: t('tabs.settings'),
+          tabBarButtonTestID: 'tab-settings',
           tabBarIcon: ({ focused, color }) => (
             <TabIconWithDot focused={focused}>
               <Settings size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -185,6 +190,7 @@ export default function TabLayout() {
           name="dev"
           options={{
             title: 'Dev',
+            tabBarButtonTestID: 'tab-dev',
             tabBarIcon: ({ focused, color }) => (
               <TabIconWithDot focused={focused}>
                 <Settings size={24} color={color} strokeWidth={focused ? 2.5 : 2} />

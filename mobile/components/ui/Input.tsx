@@ -60,6 +60,7 @@ export function Input({
     <View style={styles.container}>
       {label && <Text style={[styles.label, { color: theme.text }]}>{label}</Text>}
       <View
+        testID={props.testID}
         style={[
           styles.inputWrapper,
           {
@@ -125,6 +126,7 @@ const styles = StyleSheet.create({
   },
   host: {
     flex: 1,
+    minHeight: 48,
   },
   input: {
     height: 48,

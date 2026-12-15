@@ -141,6 +141,7 @@ export default function SetupScreen() {
 
   return (
     <View
+      testID="setup-screen"
       style={[
         styles.container,
         {
@@ -180,6 +181,7 @@ export default function SetupScreen() {
               <View style={styles.form}>
                 <Input
                   label={t('setup.serverUrl')}
+                  testID="setup-server-url"
                   placeholder={t('setup.serverUrlPlaceholder')}
                   value={serverUrl}
                   onChangeText={text => {
@@ -190,10 +192,12 @@ export default function SetupScreen() {
                   autoCorrect={false}
                   keyboardType="url"
                   editable={!isLoading}
+                  onSubmitEditing={() => handleTestConnection()}
                 />
 
                 <Input
                   label={t('setup.username')}
+                  testID="setup-username"
                   placeholder={t('setup.usernamePlaceholder')}
                   value={username}
                   onChangeText={text => {
@@ -207,6 +211,7 @@ export default function SetupScreen() {
 
                 <Input
                   label={t('setup.password')}
+                  testID="setup-password"
                   placeholder={t('setup.passwordPlaceholder')}
                   value={password}
                   onChangeText={text => {
@@ -215,10 +220,12 @@ export default function SetupScreen() {
                   }}
                   showPasswordToggle
                   editable={!isLoading}
+                  onSubmitEditing={() => handleLogin()}
                 />
 
                 {connectionStatus === 'error' && (
                   <View
+                    testID="setup-error"
                     style={[
                       styles.errorContainer,
                       {
@@ -255,9 +262,10 @@ export default function SetupScreen() {
                       disabled={!serverUrl || isLoading}
                       loading={connectionStatus === 'testing'}
                       fullWidth
+                      testID="setup-test-connection"
                     />
                     {connectionStatus === 'success' && (
-                      <View style={styles.successIcon}>
+                      <View testID="setup-connection-success" style={styles.successIcon}>
                         <CheckCircle size={20} color={theme.success} />
                       </View>
                     )}
@@ -270,6 +278,7 @@ export default function SetupScreen() {
                       disabled={!canLogin || isLoading}
                       loading={isLoading}
                       fullWidth
+                      testID="setup-start"
                     />
                   </View>
                 </View>

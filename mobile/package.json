@@ -12,7 +12,9 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,md}\"",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "e2e": "maestro test .maestro",
+    "e2e:smoke": "maestro test --include-tags smoke .maestro"
   },
   "dependencies": {
     "@expo/ui": "~58.1.2",

@@ -37,6 +37,7 @@ function ThemePreviewCard({
         .easing(Easing.bezier(0.25, 1, 0.5, 1))}
     >
       <Pressable
+        testID={`theme-option-${name}`}
         onPress={onSelect}
         style={[
           styles.card,
@@ -129,6 +130,7 @@ export default function ThemePickerScreen() {
 
   return (
     <View
+      testID="theme-picker-screen"
       style={[
         styles.container,
         {
@@ -168,6 +170,7 @@ export default function ThemePickerScreen() {
 
       <View style={styles.footer}>
         <Pressable
+          testID="theme-picker-continue"
           onPress={handleContinue}
           disabled={!selected}
           style={[

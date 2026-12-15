@@ -10,6 +10,7 @@ interface SearchInputProps {
   placeholder?: string
   onSubmit?: () => void
   style?: object
+  testID?: string
 }
 
 export function SearchInput({
@@ -18,6 +19,7 @@ export function SearchInput({
   placeholder,
   onSubmit,
   style,
+  testID,
 }: SearchInputProps) {
   const { t } = useTranslation()
   const { theme } = useThemeStore()
@@ -43,6 +45,7 @@ export function SearchInput({
     >
       <Search size={20} color={theme.textSecondary} />
       <TextInput
+        testID={testID}
         style={[styles.input, { color: theme.text }]}
         value={value}
         onChangeText={onChangeText}

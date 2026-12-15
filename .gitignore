@@ -87,3 +87,5 @@ docs/superpowers/*
 **/.turbo
 
 docs/plan/*
+# Maestro E2E output
+mobile/.maestro/output/

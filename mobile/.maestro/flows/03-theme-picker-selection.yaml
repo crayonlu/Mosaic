@@ -1,0 +1,15 @@
+appId: xyz.cyncyn.mosaic
+name: Onboarding — theme selection enables continue
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: 'theme-picker-screen'
+- tapOn:
+    id: 'theme-option-cleanSlate'
+- tapOn:
+    id: 'theme-picker-continue'
+- assertVisible:
+    id: 'setup-screen'

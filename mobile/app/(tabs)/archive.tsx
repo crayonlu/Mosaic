@@ -115,7 +115,7 @@ export default function ArchiveScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View testID="archive-screen" style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.topArea}>
         <View style={styles.headerRow}>
           <View>

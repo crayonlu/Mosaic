@@ -1,0 +1,25 @@
+name: e2e-test-ios
+
+on:
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'mobile/**'
+  workflow_dispatch: {}
+
+jobs:
+  build_ios_for_e2e:
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+
+  maestro_test:
+    needs: [build_ios_for_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_ios_for_e2e.outputs.build_id }}
+      flow_path:
+        - '.maestro/flows/01-onboarding.yaml'
+        - '.maestro/flows/02-setup-validation.yaml'
+        - '.maestro/flows/03-theme-picker-selection.yaml'

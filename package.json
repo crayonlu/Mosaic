@@ -26,7 +26,8 @@
     "format:check": "turbo run format:check",
     "check": "turbo run lint typecheck format:check",
     "check:force": "turbo run lint typecheck format:check --force",
-    "prepare": "husky"
+    "prepare": "husky",
+    "mobile:e2e": "bun --filter @mosaic/mobile e2e"
   },
   "engines": {
     "node": "^22.13.0 || ^24.3.0 || >=26.0.0"

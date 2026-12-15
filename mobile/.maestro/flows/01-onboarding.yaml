@@ -1,0 +1,21 @@
+appId: xyz.cyncyn.mosaic
+name: Onboarding — theme picker to setup
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: 'theme-picker-screen'
+- tapOn:
+    id: 'theme-option-quietPaper'
+- tapOn:
+    id: 'theme-picker-continue'
+- assertVisible:
+    id: 'setup-screen'
+- assertVisible:
+    id: 'setup-server-url'
+- assertVisible:
+    id: 'setup-username'
+- assertVisible:
+    id: 'setup-password'

@@ -1,0 +1,11 @@
+# Maestro workspace config
+# Run from repo root: maestro test .maestro
+# Docs: https://docs.maestro.dev/maestro-flows/workspace-management/project-configuration
+flows:
+  - 'flows/*.yaml'
+
+platform:
+  ios:
+    disableAnimations: true
+  android:
+    disableAnimations: true
