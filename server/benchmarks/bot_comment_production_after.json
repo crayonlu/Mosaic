@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-15",
+  "memoId": "7f62949e-d416-4544-920f-988bb13a264f",
+  "metrics": {
+    "baseline": {
+      "n": 9,
+      "meanChars": 83,
+      "longRate": 0.778,
+      "summaryTermRate": 0.667,
+      "adviceRate": 0.222,
+      "commentMarkerRate": 0.111,
+      "questionRate": 0.0,
+      "emojiRate": 0.0,
+      "firstPersonRate": 0.444
+    },
+    "new": {
+      "n": 9,
+      "meanChars": 15,
+      "longRate": 0.0,
+      "summaryTermRate": 0.0,
+      "adviceRate": 0.0,
+      "commentMarkerRate": 0.333,
+      "questionRate": 0.111,
+      "emojiRate": 0.0,
+      "firstPersonRate": 0.222
+    }
+  }
+}

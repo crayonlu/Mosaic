@@ -8,6 +8,7 @@
 - 内置 blader/humanizer v5.0.0 的 26 类去 AI 味规范与许可：`server-go/third-party/humanizer/SKILL.md`、`LICENSE`，prompt 规则引用其约束。
 - 线程追问改为短 IM 聊天体（`threadChatRules`）；Go 生产与 Rust 参考实现同步。
 - A/B（9 bots，真实 memo）：mean chars 83 → 14.2，summary-term rate 0.667 → 0.111，long reply rate 0.778 → 0，comment-marker rate 0.111 → 0.556；证据 `server/benchmarks/bot_comment_ab.json`。
+- 生产实测（同一 memo，9 bots）：mean chars 83 → 15，summary-term rate 0.667 → 0，long rate 0.778 → 0，advice rate 0.222 → 0；证据 `server/benchmarks/bot_comment_production_after.json`。
 
 ## 2026-12-11 — 业务时间戳统一为 Unix 毫秒
 
