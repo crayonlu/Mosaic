@@ -170,7 +170,8 @@ export default function TabLayout() {
           fontSize: 12,
           fontWeight: '500',
         },
-        tabBarButton: Platform.OS === 'web' ? undefined : TabBarButton,
+        tabBarButton:
+          Platform.OS === 'web' ? undefined : useGlassTabBar ? GlassTabBarButton : TabBarButton,
         tabBarIconStyle: {
           marginTop: 0,
         },

@@ -5,6 +5,7 @@
 - Core connectivity logic is now a pure state machine separating device network state from server reachability; it covers online, degraded, offline, reconnecting and auth-expired states, backoff, retry, foreground and recovery events.
 - expo-network and AppState feed the state machine; health probes use exponential backoff and stop when the device is offline or the session is expired.
 - App shell renders a non-blocking, actionable `ConnectionBanner`; lists show a dedicated offline-without-cache empty state; write screens retain drafts/offline edits with explicit queue copy instead of silently disabled inputs.
+- Auth expiry is wired from real 401 paths through `apiClient.onAuthFailed` and the shared `useErrorHandler`, so the auth-expired banner state is reachable in the app.
 - Offline reads report cache/stale/error classification through the real `withOfflineFallback` path.
 - Durable SQLite write queue with idempotency key, backoff and reconnect flush; memo create/update/delete queue locally when offline.
 ## 2026-12-15 — v1.1.5 Expo UI 原生控件迁移 + Maestro E2E

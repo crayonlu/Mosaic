@@ -58,10 +58,19 @@ describe('offline UI state wiring', () => {
     expect(banner).toContain('useReadStatusStore(s => s.isStale)')
 
     const handler = read('hooks/useErrorHandler.ts')
-    expect(handler).toContain('reportAuthExpired(')
+    expect(handler).toContain('handleApiError(')
     const layout = read('app/_layout.tsx')
     expect(layout).toContain('apiClient.onAuthFailed')
     expect(layout).toContain('reportAuthExpired(')
+  })
+
+  test('app shell mounts the banner and the real error handler dispatches auth expiry', () => {
+    const layout = read('app/_layout.tsx')
+    expect(layout).toContain('<ConnectionBanner />')
+    const handler = read('hooks/useErrorHandler.ts')
+    expect(handler).toContain('handleApiError(')
+    const apiHandler = read('lib/network/apiErrorHandler.ts')
+    expect(apiHandler).toContain('reportAuthExpired(')
   })
 
   test('write mutations route offline edits through the durable queue', () => {
