@@ -7,31 +7,24 @@ import (
 	"github.com/crayonlu/mosaic/server-go/internal/domain"
 )
 
-func TestBotPromptsShareConversationalRules(t *testing.T) {
-	for name, build := range map[string]func(string, string, string) string{
-		"auto":   BuildAutoReplySystemPrompt,
-		"thread": BuildThreadSystemPrompt,
+func TestBotPromptsUseSocialRules(t *testing.T) {
+	auto := BuildAutoReplySystemPrompt("TestBot", "A relaxed fictional test persona.", "2030-01-02 09:00")
+	for _, want := range []string{
+		"You are TestBot", "A relaxed fictional test persona.", "2030-01-02 09:00",
+		momentsCommentRules, "WeChat Moments", "comment section", "Do not summarize", "information", "30 characters",
 	} {
-		t.Run(name, func(t *testing.T) {
-			prompt := build("TestBot", "A relaxed fictional test persona.", "2030-01-02 09:00")
-			for _, want := range []string{
-				"You are TestBot", "A relaxed fictional test persona.", "2030-01-02 09:00",
-				botReplyRules, "about 1-4 sentences", "Treat feelings and motives as possibilities",
-				"不是……而是……", "A broad shared topic alone is insufficient",
-				"connect them only with evidence", "Return only the persona's spoken reply",
-				"禁止编造最佳时段", "只有对方求方案", "对动机和因果保留不确定性",
-			} {
-				if !strings.Contains(prompt, want) {
-					t.Errorf("prompt missing %q", want)
-				}
-			}
-			if strings.Contains(prompt, "---THINKING GUIDE START---") {
-				t.Error("prompt still requests an internal narrative")
-			}
-			if strings.Count(prompt, botReplyRules) != 1 {
-				t.Error("shared rules must occur once")
-			}
-		})
+		if !strings.Contains(auto, want) {
+			t.Errorf("moments prompt missing %q", want)
+		}
+	}
+	thread := BuildThreadSystemPrompt("TestBot", "A relaxed fictional test persona.", "2030-01-02 09:00")
+	for _, want := range []string{threadChatRules, "texting", "1-2", "Do not summarize"} {
+		if !strings.Contains(thread, want) {
+			t.Errorf("thread prompt missing %q", want)
+		}
+	}
+	if strings.Contains(auto, "---THINKING GUIDE START---") {
+		t.Error("prompt still requests an internal narrative")
 	}
 }
 
@@ -123,10 +116,10 @@ func TestReplyAnglesAreDistinct(t *testing.T) {
 func TestReplyAngleOverrideFromAIConfig(t *testing.T) {
 	bot := domain.Bot{
 		Name: "Bot", Description: "persona", SortOrder: 0,
-		AIConfig: map[string]any{"angle": "playful"},
+		AIConfig: map[string]any{"angle": "tease"},
 	}
-	if got := ReplyAngleForBot(bot).Key; got != "playful" {
-		t.Fatalf("angle = %q, want playful", got)
+	if got := ReplyAngleForBot(bot).Key; got != "tease" {
+		t.Fatalf("angle = %q, want tease", got)
 	}
 }
 

@@ -21,6 +21,7 @@
 
 ## 已修复历史
 
+- Bot 自动回复已改为朋友圈评论体（英文 prompt + 社交角色，无 few-shot）；去 AI 味规范来自 blader/humanizer v5.0.0。
 - ✅ 业务时间单位已统一为 Unix 毫秒；JWT `exp`/`iat` 保持 Unix 秒；历史 users/user_ai_configs/app_settings 秒值已迁移。
 - ✅ 生产 AI 调用失败：`mosaic-server` 容器 DNS 仍指向宿主机已失效的 `127.0.0.53`，导致容器内无法解析 `api.ppio.com`；已在 compose 中固定 `223.5.5.5` / `1.1.1.1` 并重建容器，embedding 与 bot 自动回复恢复。
 - ✅ `/openapi.json` 已随 `v1.1.0` 镜像部署，公网可访问。

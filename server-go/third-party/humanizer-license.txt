@@ -1,6 +1,6 @@
 Humanizer
 https://github.com/blader/humanizer
-Version 3.1.0, commit 225a6f39ac85f76ee48dbad772ea4abe4ed6c9d8
+Version 5.0.0, commit a7d8ee075f06e624024beac0d4485b179a5e16ab
 
 MIT License
 

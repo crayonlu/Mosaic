@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Bot 回复改为朋友圈评论体（英文 prompt）
+
+- 自动回复从“AI 对 memo 做总结”改成“朋友在朋友圈评论”：新增 `momentsCommentRules`，必须 1-2 句、只接一个细节/情绪、禁止总结/分析/建议/复盘和“信息量/信号/流程”等分析词。
+- 所有 bot prompt 统一为英文；新增 10 个社交评论角色（reaction/tease/care/praise/catch up/relate/curious/joke/short reaction/remember），替换旧的 insight/observation/reframe/scene 分析角色。
+- 不添加 few-shot 示范，只保留约束，避免固定句式导致新的同质化。
+- 内置 blader/humanizer v5.0.0 的 26 类去 AI 味规范与许可：`server-go/third-party/humanizer/SKILL.md`、`LICENSE`，prompt 规则引用其约束。
+- 线程追问改为短 IM 聊天体（`threadChatRules`）；Go 生产与 Rust 参考实现同步。
+- A/B（9 bots，真实 memo）：mean chars 83 → 14.2，summary-term rate 0.667 → 0.111，long reply rate 0.778 → 0，comment-marker rate 0.111 → 0.556；证据 `server/benchmarks/bot_comment_ab.json`。
+
 ## 2026-12-11 — 业务时间戳统一为 Unix 毫秒
 
 - Go 生产服务端和 Rust 参考服务端的所有业务时间字段统一为 Unix epoch milliseconds：memo、diary、resource、bot、reply、sync、user、user_ai_config、app_settings。

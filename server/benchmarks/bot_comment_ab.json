@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-15",
+  "dataset": {
+    "memo": 1,
+    "bots": 9
+  },
+  "metrics": {
+    "baseline": {
+      "n": 9,
+      "meanChars": 83,
+      "longRate": 0.778,
+      "summaryTermRate": 0.667,
+      "adviceRate": 0.222,
+      "commentMarkerRate": 0.111,
+      "questionRate": 0.0,
+      "emojiRate": 0.0,
+      "firstPersonRate": 0.444
+    },
+    "new": {
+      "n": 9,
+      "meanChars": 14.2,
+      "longRate": 0.0,
+      "summaryTermRate": 0.111,
+      "adviceRate": 0.0,
+      "commentMarkerRate": 0.556,
+      "questionRate": 0.222,
+      "emojiRate": 0.0,
+      "firstPersonRate": 0.111
+    }
+  },
+  "decision": "Use English WeChat Moments comment contract (momentsCommentRules) + social comment angles; no few-shot examples; style adapted from blader/humanizer v5.0.0 (MIT)."
+}
