@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 — v1.1.5 Expo UI 原生控件迁移 + Maestro E2E
+
+- 移动端控件迁移到 Expo UI 58.1.2：BottomSheet / PagerView / MaskedView 三个 drop-in，DatePickerSheet / HeaderActionMenu / SlidingSegmentedControl / MoodDragBar 四个等价原生控件，以及 Button / Input / SwitchBtn 三个 universal 封装。
+- 新增 Maestro E2E 脚手架：3 条默认 smoke flow、1 条需要后端与账号的登录 flow、EAS `e2e-test` profile 与 Android/iOS workflow；`bun run e2e` / `bun run e2e:smoke` / `mobile:e2e` 脚本可用。
+- 补齐稳定 testID，并为视觉回归修复 Button 双层胶囊/文字裁切、SegmentedControl 深色选中块、设置页 Switch 未右对齐等问题；重构前后主要屏幕内容层像素差异为 0–0.43%。
+- 验证：typecheck 通过，`bun test` 19 pass / 0 fail，iOS export 两次成功；iPhone 17 Pro Simulator 上 Maestro 3/3 smoke 与线上实例登录 flow 通过。
+- docs 新增 `expo-ui-migration-experiment.md`、`e2e-testing.md`、`ui-visual-regression.md`。
+
 ## 2026-12-15 — v1.1.4 参考记录展开内容对齐
 
 - 参考记录 `ExpandablePanel` 展开内容补上 16px 左右 padding，与入口行和 memo 正文对齐，不再贴边。

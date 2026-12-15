@@ -2,12 +2,12 @@
 
 ## 版本号说明
 
-当前版本基线（2026-10-22）：
+当前版本基线（2026-12-15）：
 
 | 文件 / 目标           | 当前版本        | 说明                                    |
 | --------------------- | --------------- | --------------------------------------- |
 | 根 `package.json`     | `1.2.1`         | workspace 版本                          |
-| `mobile/package.json` | `1.1.4`        | 移动端独立版本号                        |
+| `mobile/package.json` / `mobile/app.json` | `1.1.5`        | 移动端独立版本号（两处同步）            |
 | `server-go`           | `server-v1.1.5` | 生产 Go 服务端，用 Git tag 表示发布版本 |
 | `server/Cargo.toml`   | `1.0.5`         | Rust 参考实现，非生产后端               |
 
@@ -30,7 +30,7 @@ git checkout -b release/v1.0.16
 
 修改以下文件中的版本号（以 `v1.0.16` 为例）：
 
-- `mobile/package.json`: `"version": "1.0.16"`
+- `mobile/package.json` 与 `mobile/app.json`（`expo.version`，EAS 使用 local appVersionSource）：`"version": "1.1.5"`
 
 Go 服务端不在源码中维护版本常量，发布版本由 Git tag（`server-vX.Y.Z`）表示，无需修改
 Go 文件。
