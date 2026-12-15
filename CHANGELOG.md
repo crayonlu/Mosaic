@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — v1.1.4 参考记录展开内容对齐
+
+- 参考记录 `ExpandablePanel` 展开内容补上 16px 左右 padding，与入口行和 memo 正文对齐，不再贴边。
+- 无行为变化。
+
 ## 2026-12-15 — v1.1.3 参考记录使用 ExpandablePanel 内联展开
 
 - memo 详情页的“参考记录”从每个 BotReplyCard 的独立按钮收拢为 memo 级单入口（`BookOpen` icon + 参考记录 · N 条 + `ChevronRight`），点击用现有 `ExpandablePanel` 在 memo 内展开参考记录列表（按 memo 去重）；移除 v1.1.2 的 Modal/Bottom Sheet。

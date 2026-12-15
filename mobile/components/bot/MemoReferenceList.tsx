@@ -72,10 +72,16 @@ export function MemoReferenceList({ contexts, isLoading, onMemoNavigate }: MemoR
 }
 
 const styles = StyleSheet.create({
-  list: { paddingBottom: 8 },
+  list: { paddingHorizontal: 16, paddingBottom: 8 },
   row: { paddingVertical: 8 },
   excerpt: { fontSize: 14, lineHeight: 20 },
   date: { fontSize: 11, marginTop: 4 },
-  empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 24, gap: 8 },
+  empty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    gap: 8,
+  },
   emptyText: { fontSize: 13 },
 })
