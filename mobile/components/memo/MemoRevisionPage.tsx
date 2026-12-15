@@ -58,11 +58,6 @@ export function MemoRevisionPage({
     enabled: isLatest,
   })
   const referenceCount = countUniqueReferences(memoContexts?.contexts)
-  const botNames = useMemo(
-    () => Object.fromEntries((botReplies ?? []).map(reply => [reply.bot.id, reply.bot.name])),
-    [botReplies]
-  )
-
   useEffect(() => {
     setReferenceOpen(false)
   }, [memo.id])
@@ -187,7 +182,6 @@ export function MemoRevisionPage({
             visible={referenceOpen}
             contexts={memoContexts?.contexts}
             isLoading={contextsLoading}
-            botNames={botNames}
             onClose={() => setReferenceOpen(false)}
             onMemoNavigate={id => router.push(`/memo/${id}`)}
           />

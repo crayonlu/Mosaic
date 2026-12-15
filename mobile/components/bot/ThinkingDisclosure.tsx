@@ -1,8 +1,9 @@
+import { ExpandablePanel } from '@/components/ui/ExpandablePanel'
 import { useThemeStore } from '@/stores/themeStore'
 import { ChevronDown, ChevronUp, Lightbulb } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 export function ThinkingDisclosure({ content }: { content?: string }) {
   const { t } = useTranslation()
@@ -31,11 +32,9 @@ export function ThinkingDisclosure({ content }: { content?: string }) {
           <ChevronDown size={11} color={theme.textTertiary} />
         )}
       </TouchableOpacity>
-      {open ? (
-        <ScrollView style={styles.expanded} showsVerticalScrollIndicator nestedScrollEnabled>
-          <Text style={[styles.content, { color: theme.textSecondary }]}>{content}</Text>
-        </ScrollView>
-      ) : null}
+      <ExpandablePanel expanded={open} maxHeight={240}>
+        <Text style={[styles.content, { color: theme.textSecondary }]}>{content}</Text>
+      </ExpandablePanel>
     </View>
   )
 }
@@ -54,13 +53,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     lineHeight: 16,
-  },
-  expanded: {
-    maxHeight: 160,
-    marginTop: 4,
-    paddingLeft: 8,
-    borderLeftWidth: 2,
-    borderLeftColor: '#999',
   },
   content: {
     fontSize: 12,
