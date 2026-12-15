@@ -921,6 +921,7 @@ const styles = StyleSheet.create({
   },
   appearanceControl: {
     width: 140,
+    alignItems: 'flex-end',
   },
   aiSettings: {
     paddingHorizontal: 12,

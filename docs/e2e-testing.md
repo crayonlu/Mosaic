@@ -108,12 +108,10 @@ Expo 的 `maestro` job 默认产出 JUnit，可在 Expo Insights 的 Maestro tab
 
 ## 已知限制
 
-- Expo UI 的 universal `Button` 在 iOS accessibility hierarchy 里找不到（包了带 testID/accessibilityLabel 的 View wrapper 也没进入 Maestro
-  的 `id` 列表）。E2E 里 setup 的提交改为给输入框加 `onSubmitEditing`，用 `pressKey: Enter` 触发（已在 `app/setup.tsx` 加上）：
-  - server URL 回车 → `handleTestConnection()`，密码回车 → `handleLogin()`。
-  - source 里仍有 `testID="setup-test-connection"` / `setup-start`，但 Maestro 当前只能点到它们的坐标；flow 没依赖 id。
-  - 同一个原因，Login 后一次尝试用 `memo-input` → `inputText` → `memo-submit` 的创建 memory 步骤不稳定（可能连接状态尚未 ready，`canUseNetwork` false 导致 submit return early），
-    auth-smoke 已收窄为 login → home → search。
+- Expo UI 的 universal `Button` 现在通过外层 `Pressable` 暴露 `testID`，Maestro 的 `id:` 点击可用（`setup-test-connection`、`setup-start`）。
+  setup 输入框同时保留 `onSubmitEditing`，键盘回车也能提交。
+- 登录后立刻提交 `memo-submit` 偶尔可能遇到 `canUseNetwork` 尚未就绪（连接状态初始化中，submit 会提前 return）；
+  这是连接状态时序，不是渲染错误，auth-smoke 因此只覆盖到 login → home → search。
 - `optional/auth-smoke.yaml` 依赖可用的后端与测试账号，默认不在 `flows/` 里，不参与默认 suite。
 - Maestro 的 iOS 只到 Simulator，真机覆盖要另行接 Appium / Maestro Cloud。
 - 这套是黑盒、accessibility 层：测试必须用 testID（已加）而不是依赖文案/翻译。

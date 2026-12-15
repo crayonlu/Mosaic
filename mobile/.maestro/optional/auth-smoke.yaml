@@ -16,7 +16,9 @@ tags:
 - tapOn:
     id: 'setup-server-url'
 - inputText: ${E2E_SERVER_URL}
-- pressKey: Enter
+- hideKeyboard
+- tapOn:
+    id: 'setup-test-connection'
 - extendedWaitUntil:
     visible:
       id: 'setup-connection-success'
@@ -28,16 +30,15 @@ tags:
     id: 'setup-password'
 - inputText: ${E2E_PASSWORD}
 # Changing an input resets connectionStatus to idle, so test the connection again.
+- hideKeyboard
 - tapOn:
-    id: 'setup-server-url'
-- pressKey: Enter
+    id: 'setup-test-connection'
 - extendedWaitUntil:
     visible:
       id: 'setup-connection-success'
     timeout: 15000
 - tapOn:
-    id: 'setup-password'
-- pressKey: Enter
+    id: 'setup-start'
 - extendedWaitUntil:
     visible:
       id: 'home-screen'

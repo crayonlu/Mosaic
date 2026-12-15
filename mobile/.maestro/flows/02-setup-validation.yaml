@@ -14,6 +14,8 @@ tags:
 - tapOn:
     id: 'setup-server-url'
 - inputText: 'not-a-url'
-- pressKey: Enter
+- hideKeyboard
+- tapOn:
+    id: 'setup-test-connection'
 - assertVisible:
     id: 'setup-error'

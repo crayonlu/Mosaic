@@ -25,7 +25,7 @@ export function SlidingSegmentedControl({
   options,
   value,
   onChange,
-  textColor,
+  surface,
 }: SlidingSegmentedControlProps) {
   const selectedIndex = Math.max(
     0,
@@ -40,7 +40,7 @@ export function SlidingSegmentedControl({
         const match = options.find(option => option.label === label)
         if (match) onChange(match.value)
       }}
-      tintColor={textColor}
+      tintColor={surface}
       style={{ width: '100%' }}
     />
   )

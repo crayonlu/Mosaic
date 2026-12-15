@@ -1,7 +1,7 @@
 import { useTheme } from '@/hooks/useTheme'
 import { Button as ExpoButton, Host, Row, Text as ExpoText } from '@expo/ui'
 import type { JSX } from 'react'
-import { ActivityIndicator, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 export interface ButtonProps {
   title?: string
@@ -108,69 +108,68 @@ export function Button({
     }
   }
 
-  const expoVariant =
-    variant === 'primary' || variant === 'danger'
-      ? 'filled'
-      : variant === 'secondary'
-        ? 'outlined'
-        : 'text'
-
   return (
-    <View
+    <Pressable
       testID={testID}
       accessible
       accessibilityRole="button"
       accessibilityLabel={title}
-      style={[styles.host, fullWidth ? styles.fullWidth : null, style]}
+      onPress={onPress}
+      disabled={isInactive}
+      style={style}
     >
-      <Host style={styles.hostContent} seedColor={theme.primary}>
-        <ExpoButton
-          variant={expoVariant}
-          onPress={onPress}
-          disabled={isInactive}
-          testID={testID}
-          style={{
+      <View
+        style={[
+          styles.button,
+          {
             backgroundColor: getBackgroundColor(),
-            borderRadius: theme.radius.medium,
             paddingVertical: getPaddingVertical(),
             paddingHorizontal: getPaddingHorizontal(),
-            opacity: isInactive ? theme.state.disabledOpacity : 1,
             width: fullWidth ? '100%' : undefined,
-          }}
-        >
-          {loading ? (
-            <ActivityIndicator color={getTextColor()} size="small" />
-          ) : (
-            <Row spacing={8} alignment="center">
-              {leftIcon}
-              {title ? (
-                <ExpoText
-                  textStyle={{
-                    color: getTextColor(),
-                    fontSize: getFontSize(),
-                    fontWeight: '500',
-                  }}
-                >
-                  {title}
-                </ExpoText>
-              ) : null}
-              {rightIcon}
-            </Row>
-          )}
-        </ExpoButton>
-      </Host>
-    </View>
+            borderRadius: theme.radius.medium,
+            opacity: isInactive ? theme.state.disabledOpacity : 1,
+          },
+        ]}
+      >
+        <Host matchContents pointerEvents="none" seedColor={theme.primary}>
+          <ExpoButton
+            variant="text"
+            disabled={isInactive}
+            style={{ backgroundColor: 'transparent', paddingVertical: 0, paddingHorizontal: 0 }}
+          >
+            {loading ? (
+              <ActivityIndicator color={getTextColor()} size="small" />
+            ) : (
+              <Row spacing={8} alignment="center">
+                {leftIcon}
+                {title ? (
+                  <ExpoText
+                    numberOfLines={1}
+                    textStyle={{
+                      color: getTextColor(),
+                      fontSize: getFontSize(),
+                      fontWeight: '500',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {title}
+                  </ExpoText>
+                ) : null}
+                {rightIcon}
+              </Row>
+            )}
+          </ExpoButton>
+        </Host>
+      </View>
+    </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
-  host: {
-    alignSelf: 'flex-start',
-  },
-  hostContent: {
-    alignSelf: 'stretch',
-  },
-  fullWidth: {
-    alignSelf: 'stretch',
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 40,
   },
 })
