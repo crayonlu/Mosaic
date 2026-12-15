@@ -123,7 +123,7 @@
     },
     "packages/mcp-server": {
       "name": "mosaic-mcp",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "bin": {
         "mosaic-mcp": "dist/index.js",
       },
