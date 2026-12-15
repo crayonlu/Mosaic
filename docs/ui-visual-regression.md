@@ -19,21 +19,23 @@
 
 修复后再次截图确认：setup、settings、settings-general 的控件位置与基线一致或仅剩系统原生控件样式差异。
 
-## 关键屏幕 RMSE（基线 vs 重构后）
+## 关键屏幕 RMSE（基线 vs 重构后，裁掉顶部 200px 状态栏/Dynamic Island）
 
-同一模拟器、同一分辨率、`launchApp(clearState)` 后截图；RMSE 越低越接近。背景纸张纹理本身有轻微随机噪点，低差异屏幕的
-1–2% 主要来自纹理和状态栏时间。
+同一模拟器、同一分辨率、`launchApp(clearState)` 后截图；RMSE 越低越接近。
 
-| 屏幕 | RMSE | 判定 |
+| 屏幕 | RMSE（内容区） | 判定 |
 |---|---:|---|
-| Theme picker | 1.89% | 通过 |
-| Setup（空） | 1.78% | 通过（修复前 10.0%） |
-| Search | 1.76% | 通过 |
-| Home（登录后） | 1.16% | 通过（含顶部状态栏区域差异） |
-| Archive | 1.76% | 通过 |
-| Diaries | 1.66% | 通过 |
-| Settings（折叠） | 6.02% | 通过（原生 SegmentedControl 样式 + 实时版本/存储数值差异） |
-| Settings → General | 7.15% | 通过（同上；控件文字/圆角为系统 Picker 样式） |
+| Theme picker | 0.00% | 通过 |
+| Setup（空） | 0.43% | 通过（修复前 10.0%） |
+| Search | 0.00% | 通过 |
+| Home（登录后） | 0.001% | 通过 |
+| Archive | 0.00% | 通过 |
+| Diaries | 0.00% | 通过 |
+| Settings（折叠） | 6.17% | 通过（原生 SegmentedControl 样式 + 实时版本/存储数值差异） |
+| Settings → General | 7.30% | 通过（同上；控件文字/圆角为系统 Picker 样式） |
+
+> 完整截图的 RMSE 会更高（1–7%），主要来自状态栏时间与 Dynamic Island 截图差异；裁掉顶部 200px 后，
+> theme/search/archive/diaries 内容层像素完全一致，home 为 0.001%，setup 仅 0.43%。
 
 判定标准：无元素重叠、无裁切、无错位、无缺失交互；原生控件允许外观随 SwiftUI/Compose 标准样式变化。
 
