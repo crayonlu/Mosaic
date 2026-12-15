@@ -1,8 +1,8 @@
 # Changelog
 
-## 2026-12-15 — v1.1.2 参考记录入口与思考披露优化
+## 2026-12-15 — v1.1.3 参考记录使用 ExpandablePanel 内联展开
 
-- memo 详情页的“参考记录”从每个 BotReplyCard 的独立按钮收拢为 memo 级单入口（`BookOpen` icon + 参考记录 · N 条 + `ChevronRight`），点击打开 memo 级参考记录 Bottom Sheet；按 memo 去重为单一列表。
+- memo 详情页的“参考记录”从每个 BotReplyCard 的独立按钮收拢为 memo 级单入口（`BookOpen` icon + 参考记录 · N 条 + `ChevronRight`），点击用现有 `ExpandablePanel` 在 memo 内展开参考记录列表（按 memo 去重）；移除 v1.1.2 的 Modal/Bottom Sheet。
 - `BotReplyCard` 不再渲染 `MemoryContextPanel` 和 per-bot `useMemoryContext` 查询；复用 `useMemoMemoryContexts` 一次取回全部 context。
 - “心路历程”改为共享 `ThinkingDisclosure`：沿用原 `ExpandablePanel` 的 220ms 高度渐变展开动画，无背景卡片、无 border；11px 行内 trigger（`Lightbulb`/`ChevronDown` icon，无 emoji），12px 文本 maxHeight 240。
 - `BotThreadSheet` 同步使用共享 `ThinkingDisclosure`；新增 `countUniqueReferences` 去重 helper 及 2 个单测。

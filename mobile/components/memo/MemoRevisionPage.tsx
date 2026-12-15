@@ -1,9 +1,10 @@
 import { BotReplyList } from '@/components/bot/BotReplyList'
-import { MemoReferenceSheet } from '@/components/bot/MemoReferenceSheet'
+import { MemoReferenceList } from '@/components/bot/MemoReferenceList'
 import { countUniqueReferences } from '@/components/bot/memoReferenceUtils'
 import { MarkdownRenderer } from '@/components/editor/MarkdownRenderer'
 import { EditableAISummary } from '@/components/memo/EditableAISummary'
 import { DraggableImageGrid } from '@/components/ui'
+import { ExpandablePanel } from '@/components/ui/ExpandablePanel'
 import type { MediaGridItem } from '@/components/ui/DraggableImageGrid'
 import { useAuthHeaders } from '@/hooks/useAuthHeaders'
 import { useMemoMemoryContexts } from '@/lib/query'
@@ -14,7 +15,7 @@ import { useThemeStore } from '@/stores/themeStore'
 import type { BotReply, MemoRevision, MemoWithResources } from '@mosaic/api'
 import { resourcesApi } from '@mosaic/api'
 import { router } from 'expo-router'
-import { BookOpen, ChevronRight } from 'lucide-react-native'
+import { BookOpen, ChevronDown, ChevronUp } from 'lucide-react-native'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, { Easing, FadeIn } from 'react-native-reanimated'
@@ -158,31 +159,37 @@ export function MemoRevisionPage({
       {isLatest && botReplies && (
         <>
           {referenceCount > 0 ? (
-            <Pressable
-              onPress={() => setReferenceOpen(true)}
-              style={styles.referenceEntry}
-              accessibilityRole="button"
-              accessibilityLabel={t('botReply.referenceOpen', { count: referenceCount })}
-            >
-              <BookOpen size={14} color={theme.textSecondary} />
-              <Text style={[styles.referenceEntryText, { color: theme.textSecondary }]}>
-                {t('botReply.referenceTitle')} ·{' '}
-                {t('botReply.referenceCount', { count: referenceCount })}
-              </Text>
-              <ChevronRight size={14} color={theme.textTertiary} />
-            </Pressable>
+            <>
+              <Pressable
+                onPress={() => setReferenceOpen(value => !value)}
+                style={styles.referenceEntry}
+                accessibilityRole="button"
+                accessibilityLabel={t('botReply.referenceOpen', { count: referenceCount })}
+              >
+                <BookOpen size={14} color={theme.textSecondary} />
+                <Text style={[styles.referenceEntryText, { color: theme.textSecondary }]}>
+                  {t('botReply.referenceTitle')} ·{' '}
+                  {t('botReply.referenceCount', { count: referenceCount })}
+                </Text>
+                {referenceOpen ? (
+                  <ChevronUp size={14} color={theme.textTertiary} />
+                ) : (
+                  <ChevronDown size={14} color={theme.textTertiary} />
+                )}
+              </Pressable>
+              <ExpandablePanel expanded={referenceOpen} maxHeight={240}>
+                <MemoReferenceList
+                  contexts={memoContexts?.contexts}
+                  isLoading={contextsLoading}
+                  onMemoNavigate={id => router.push(`/memo/${id}`)}
+                />
+              </ExpandablePanel>
+            </>
           ) : null}
           <BotReplyList
             replies={botReplies}
             revisionNumber={revision?.revisionNumber}
             onReply={onBotReply}
-            onMemoNavigate={id => router.push(`/memo/${id}`)}
-          />
-          <MemoReferenceSheet
-            visible={referenceOpen}
-            contexts={memoContexts?.contexts}
-            isLoading={contextsLoading}
-            onClose={() => setReferenceOpen(false)}
             onMemoNavigate={id => router.push(`/memo/${id}`)}
           />
         </>
