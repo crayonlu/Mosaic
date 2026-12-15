@@ -4,6 +4,7 @@ import { DevFpsOverlay } from '@/components/dev/FPSMonitor'
 import { MoodBackground } from '@/components/layout/MoodBackground'
 import { QueryProvider } from '@/components/QueryProvider'
 import ThemeAwareSplash from '@/components/splash/ThemeAwareSplash'
+import { ConnectionBanner } from '@/components/network/ConnectionBanner'
 import { ToastContainer } from '@/components/ui'
 import { preloadAuthHeaders } from '@/hooks/useAuthHeaders'
 import i18n from '@/lib/i18n'
@@ -70,12 +71,10 @@ function ShareIntentHandler({ children }: { children: ReactNode }) {
 }
 
 export default function RootLayout() {
-  const { t, i18n: i18nInstance } = useTranslation()
+  const { i18n: i18nInstance } = useTranslation()
   const [langRevision, setLangRevision] = useState(0)
   const theme = useThemeStore(s => s.theme)
   const themeName = useThemeStore(s => s.themeName)
-  const isServerReachable = useConnectionStore(s => s.isServerReachable)
-  const lastError = useConnectionStore(s => s.lastError)
   const initialize = useConnectionStore(s => s.initialize)
   const isAuthenticated = useAuthStore(s => s.isAuthenticated)
   const isInitialized = useAuthStore(s => s.isInitialized)
@@ -177,13 +176,7 @@ export default function RootLayout() {
                     <BottomSheetModalProvider>
                       <I18nextProvider i18n={i18n}>
                         <QueryProvider>
-                          {isAuthenticated && !isServerReachable && (
-                            <View style={[styles.offlineBanner, { backgroundColor: theme.error }]}>
-                              <Text style={[styles.offlineText, { color: theme.onPrimary }]}>
-                                {lastError || t('offline.cannotConnect')}
-                              </Text>
-                            </View>
-                          )}
+                          {isAuthenticated ? <ConnectionBanner /> : null}
                           {isAuthenticated && mustChangePassword ? (
                             <ForceChangePassword />
                           ) : (

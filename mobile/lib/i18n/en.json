@@ -297,7 +297,22 @@
     "aiNoTags": "AI did not generate tag suggestions yet, please retry later"
   },
   "offline": {
-    "cannotConnect": "Unable to connect to server"
+    "cannotConnect": "Unable to connect to server",
+    "queued": "Saved offline. It will sync when the connection returns.",
+    "queuedUpdate": "Change saved offline. It will sync when the connection returns.",
+    "queuedDelete": "Delete saved offline. It will sync when the connection returns.",
+    "pending": "{{count}} pending change(s)",
+    "retry": "Retry",
+    "reconnecting": "Reconnecting…",
+    "cached": "Cached",
+    "offlineCached": "Offline · showing cached content",
+    "serverCached": "Server unavailable · showing cached content",
+    "authExpired": "Session expired. Please sign in again.",
+    "needsNetwork": "Requires a network connection",
+    "noCache": "No cached content yet",
+    "noCacheHint": "Reconnect to load your memos.",
+    "mediaNeedsNetwork": "Images need a network connection to upload. Text can be saved now and images will sync later.",
+    "signIn": "Sign in"
   },
   "date": {
     "today": "Today",

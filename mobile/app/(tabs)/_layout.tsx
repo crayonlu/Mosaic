@@ -7,6 +7,7 @@ import { useThemeStore } from '@/stores/themeStore'
 import { diariesApi } from '@mosaic/api'
 import { useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { Tabs } from 'expo-router'
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs'
 import { Book, Calendar, Files, Search, Settings } from 'lucide-react-native'
@@ -82,6 +83,17 @@ export default function TabLayout() {
   const theme = useThemeStore(s => s.theme)
   const queryClient = useQueryClient()
   const inactiveTabColor = `${theme.primary}90`
+  const useGlassTabBar =
+    Platform.OS === 'ios' && isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
+  const tabBarBackground = useGlassTabBar
+    ? () => (
+        <GlassView
+          style={StyleSheet.absoluteFill}
+          glassEffectStyle="regular"
+          isInteractive={false}
+        />
+      )
+    : undefined
 
   useEffect(() => {
     const today = dayjs().format('YYYY-MM-DD')
@@ -99,16 +111,29 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: inactiveTabColor,
-        tabBarStyle: {
-          backgroundColor: theme.background,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: theme.border,
-          height: 54,
-          paddingBottom: 2,
-          paddingTop: 2,
-          ...theme.shadows.subtle,
-          shadowOffset: { width: 0, height: -1 },
-        },
+        tabBarBackground,
+        tabBarStyle: useGlassTabBar
+          ? {
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'transparent',
+              borderTopWidth: 0,
+              height: 54,
+              paddingBottom: 2,
+              paddingTop: 2,
+            }
+          : {
+              backgroundColor: theme.background,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: theme.border,
+              height: 54,
+              paddingBottom: 2,
+              paddingTop: 2,
+              ...theme.shadows.subtle,
+              shadowOffset: { width: 0, height: -1 },
+            },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '500',

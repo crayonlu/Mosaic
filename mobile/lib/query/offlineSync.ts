@@ -18,36 +18,13 @@ import {
   type LocalDiaryQuery,
   type LocalMemoSearchQuery,
 } from '@/lib/storage/repositories'
+export { withOfflineFallback } from './offlineRead'
 
 /**
  * Wraps a network queryFn with SQLite write-through and offline fallback.
  * On success: writes data to SQLite and returns the network response.
  * On failure: falls back to SQLite data (returns it as stale).
  */
-export function withOfflineFallback<T>(
-  networkFn: () => Promise<T>,
-  opts: {
-    writeThrough?: (data: T) => Promise<void>
-    fallback?: () => Promise<T | undefined>
-  }
-): () => Promise<T> {
-  return async () => {
-    try {
-      const data = await networkFn()
-      if (opts.writeThrough) {
-        opts.writeThrough(data).catch(e => console.warn('SQLite write-through failed:', e))
-      }
-      return data
-    } catch (error) {
-      if (opts.fallback) {
-        const cached = await opts.fallback()
-        if (cached !== undefined) return cached
-      }
-      throw error
-    }
-  }
-}
-
 // ─── Write-through helpers ───
 
 export async function syncMemosPage(

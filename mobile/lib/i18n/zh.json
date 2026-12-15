@@ -297,7 +297,22 @@
     "aiNoTags": "AI 暂未生成标签建议，请稍后重试"
   },
   "offline": {
-    "cannotConnect": "无法连接到服务器"
+    "cannotConnect": "无法连接到服务器",
+    "queued": "已离线保存，联网后自动同步",
+    "queuedUpdate": "修改已离线保存，联网后自动同步",
+    "queuedDelete": "删除已离线保存，联网后自动同步",
+    "pending": "{{count}} 项待同步",
+    "retry": "重试",
+    "reconnecting": "正在重新连接…",
+    "cached": "缓存",
+    "offlineCached": "离线模式 · 显示缓存内容",
+    "serverCached": "服务器暂不可用 · 显示缓存内容",
+    "authExpired": "登录已过期，请重新登录",
+    "needsNetwork": "需要网络连接",
+    "noCache": "暂无离线缓存",
+    "noCacheHint": "联网后即可加载记录",
+    "mediaNeedsNetwork": "图片需要联网上传；文字可以先保存，图片稍后同步",
+    "signIn": "重新登录"
   },
   "date": {
     "today": "今天",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 — Offline-first connectivity state machine
+
+- Core connectivity logic is now a pure state machine separating device network state from server reachability; it covers online, degraded, offline, reconnecting and auth-expired states, backoff, retry, foreground and recovery events.
+- expo-network and AppState feed the state machine; health probes use exponential backoff and stop when the device is offline or the session is expired.
+- App shell renders a non-blocking, actionable `ConnectionBanner`; lists show a dedicated offline-without-cache empty state; write screens retain drafts/offline edits with explicit queue copy instead of silently disabled inputs.
+- Offline reads report cache/stale/error classification through the real `withOfflineFallback` path.
+- Durable SQLite write queue with idempotency key, backoff and reconnect flush; memo create/update/delete queue locally when offline.
 ## 2026-12-15 — v1.1.5 Expo UI 原生控件迁移 + Maestro E2E
 
 - 移动端控件迁移到 Expo UI 58.1.2：BottomSheet / PagerView / MaskedView 三个 drop-in，DatePickerSheet / HeaderActionMenu / SlidingSegmentedControl / MoodDragBar 四个等价原生控件，以及 Button / Input / SwitchBtn 三个 universal 封装。

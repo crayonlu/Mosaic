@@ -231,7 +231,7 @@ export function FullScreenEditor({
 
   const hasContent = Boolean(normalizeContent(content) || mediaItems.length > 0)
   const canSummarize = !summaryDisabled && Boolean(normalizeContent(content))
-  const canSubmit = hasContent && canUseNetwork && !uploading
+  const canSubmit = hasContent && !uploading
 
   return (
     <Modal
@@ -399,6 +399,14 @@ export function FullScreenEditor({
               )}
             </View>
 
+            {!canUseNetwork && mediaItems.some(item => uploadCandidates[item.key]) ? (
+              <View style={styles.mediaOfflineHint}>
+                <Text style={[styles.mediaHint, { color: theme.textSecondary }]}>
+                  {t('offline.mediaNeedsNetwork')}
+                </Text>
+              </View>
+            ) : null}
+
             {summary && (
               <Animated.View
                 entering={FadeIn.duration(200).easing(Easing.out(Easing.cubic))}
@@ -535,6 +543,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
+  mediaOfflineHint: { paddingHorizontal: 12, paddingVertical: 6 },
   mediaHint: {
     fontSize: 12,
     marginBottom: 8,
