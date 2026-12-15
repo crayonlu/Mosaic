@@ -3,7 +3,6 @@ import { CloudOff, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { router } from 'expo-router'
-import { useConnectivitySync } from '@/lib/offline/useConnectivitySync'
 import { usePendingWrites } from '@/lib/offline/usePendingWrites'
 import { useReadStatusStore } from '@/lib/query/readStatusStore'
 import { useThemeStore } from '@/stores/themeStore'
@@ -17,7 +16,6 @@ export function ConnectionBanner() {
   const checkServerReachability = useConnectionStore(s => s.checkServerReachability)
   const isStale = useReadStatusStore(s => s.isStale)
   const pending = usePendingWrites()
-  useConnectivitySync()
 
   const retry = useCallback(() => {
     void checkServerReachability()
