@@ -3,7 +3,7 @@ import { X } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View, type NativeSyntheticEvent } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import PagerView, { type PagerViewRef } from '@expo/ui/community/pager-view'
+import PagerView, { type PagerViewRef } from '@/lib/native/pager-view'
 import Animated, {
   Easing,
   useAnimatedStyle,

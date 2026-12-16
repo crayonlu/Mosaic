@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 import { Dimensions } from 'react-native'
-import type { PagerViewRef } from '@expo/ui/community/pager-view'
+import type { PagerViewRef } from '@/lib/native/pager-view'
 import {
   Easing,
   runOnJS,

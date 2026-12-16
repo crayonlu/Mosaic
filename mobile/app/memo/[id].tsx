@@ -18,7 +18,7 @@ import { ChevronLeft, ChevronRight, MoreVertical, Pencil, Trash2 } from 'lucide-
 import { useCallback, useEffect, useRef, useMemo as useRNMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import PagerView, { type PagerViewRef } from '@expo/ui/community/pager-view'
+import PagerView, { type PagerViewRef } from '@/lib/native/pager-view'
 
 function arraysEqual(a: unknown[], b: unknown[]): boolean {
   if (a.length !== b.length) return false

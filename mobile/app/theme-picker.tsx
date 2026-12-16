@@ -6,7 +6,7 @@ import { Check } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import Animated, { Easing, FadeInUp } from 'react-native-reanimated'
+import Animated, { Easing, FadeInUp, useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface ThemePreviewCardProps {
@@ -29,12 +29,19 @@ function ThemePreviewCard({
   enterDelay,
 }: ThemePreviewCardProps) {
   const { t } = useTranslation()
+  // With reduced motion (Android animator scale 0), the entering animation never completes and
+  // the cards stay invisible. Skip it so the cards render at full opacity.
+  const reduceMotion = useReducedMotion()
   return (
     <Animated.View
       style={{ flex: 1 }}
-      entering={FadeInUp.delay(enterDelay)
-        .duration(300)
-        .easing(Easing.bezier(0.25, 1, 0.5, 1))}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInUp.delay(enterDelay)
+              .duration(300)
+              .easing(Easing.bezier(0.25, 1, 0.5, 1))
+      }
     >
       <Pressable
         testID={`theme-option-${name}`}
