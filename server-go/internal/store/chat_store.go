@@ -32,6 +32,8 @@ const runColumnsR = `r.id, r.conversation_id, r.assistant_message_id, r.river_jo
 // Enqueue schedules a run's job inside the transaction that creates the run.
 type Enqueue = chat.Enqueue
 
+var _ chat.ServiceStore = (*ChatStore)(nil)
+
 // ChatStore persists conversations, UIMessages and runs.
 type ChatStore struct {
 	pool *pgxpool.Pool

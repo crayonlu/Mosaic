@@ -59,6 +59,9 @@ func run() error {
 	if err := db.Migrate(ctx, pool, cfg.MigrationsDir); err != nil {
 		return err
 	}
+	if err := migrateRiver(ctx, pool); err != nil {
+		return err
+	}
 
 	app, err := build(ctx, cfg, pool)
 	if err != nil {
@@ -66,6 +69,11 @@ func run() error {
 	}
 
 	app.startBackgroundWork(ctx)
+	// Chat runs must survive the shutdown signal long enough to be finalised, so
+	// they run on a context the signal does not cancel; stop ends them in order.
+	if err := app.chat.start(context.WithoutCancel(ctx)); err != nil {
+		return err
+	}
 
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
@@ -83,6 +91,9 @@ func run() error {
 
 	select {
 	case err := <-serverErr:
+		stopCtx, cancelStop := context.WithTimeout(context.Background(), shutdownTimeout)
+		defer cancelStop()
+		app.chat.stop(stopCtx)
 		return err
 	case <-ctx.Done():
 	}
@@ -90,12 +101,14 @@ func run() error {
 	slog.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
+	app.chat.stop(shutdownCtx)
 	return server.Shutdown(shutdownCtx)
 }
 
 // application is the wired server: the HTTP handler plus the background work it
 // owns.
 type application struct {
+	chat      *chatRuntime
 	handler   http.Handler
 	aiDiary   *service.AIDiaryService
 	resources *service.ResourceService
@@ -219,6 +232,19 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		store.NewAdvisoryLockStore(pool),
 	)
 
+	chatRuntime, err := buildChat(chatDeps{
+		pool:      pool,
+		bots:      store.NewBotStore(pool),
+		memory:    memoryService,
+		configs:   chatConfigs,
+		images:    botImages,
+		timezones: settings,
+		activity:  activity,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	// The write-triggered pipeline needs the bot service for the auto-reply
 	// fan-out, so it is built before the memo service that spawns it.
 	generation := service.NewMemoGenerationService(service.GenerationDeps{
@@ -274,6 +300,8 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		Admin:        adminService,
 		Bots:         botService,
 		Memory:       memoryService,
+		Chat:         chatRuntime.service,
+		Hub:          chatRuntime.hub,
 
 		AIConfigs: chatConfigs,
 		AI:        adapters.NewCompleter(httpClient),
@@ -284,6 +312,7 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		handler:   handler,
 		aiDiary:   aiDiaryService,
 		resources: resourceService,
+		chat:      chatRuntime,
 	}, nil
 }
 

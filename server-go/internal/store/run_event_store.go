@@ -10,6 +10,8 @@ import (
 	"github.com/crayonlu/mosaic/server-go/internal/stream"
 )
 
+var _ stream.EventStore = (*RunEventStore)(nil)
+
 // RunEventStore persists the UI Message Stream chunks of chat runs so clients
 // can resume a run that is no longer held in memory.
 type RunEventStore struct {
