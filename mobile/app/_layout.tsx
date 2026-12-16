@@ -21,9 +21,9 @@ import { apiClient } from '@mosaic/api'
 import { useThemeStore } from '@/stores/themeStore'
 import { BottomSheetModalProvider } from '@expo/ui/community/bottom-sheet'
 import { Image } from 'expo-image'
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -161,6 +161,23 @@ export default function RootLayout() {
 
   const isAppReady = isInitialized && !isLoading
 
+  // Navigators paint `colors.background` on their native containers. Keep it transparent so the
+  // root background and the Diaries mood gradient show through; screens paint their own surface.
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      colors: {
+        ...DefaultTheme.colors,
+        primary: theme.primary,
+        background: 'transparent',
+        card: theme.surface,
+        text: theme.text,
+        border: theme.border,
+      },
+    }),
+    [theme.primary, theme.surface, theme.text, theme.border]
+  )
+
   useEffect(() => {
     if (isAppReady) {
       const id = setTimeout(() => hideNativeSplash(), 100)
@@ -176,11 +193,11 @@ export default function RootLayout() {
             <SafeKeyboardProvider>
               <SafeAreaProvider>
                 <View style={{ flex: 1, backgroundColor: theme.background }}>
+                  <MoodBackground />
                   <SafeAreaContainer
                     backgroundColor={isDiariesTab ? 'transparent' : theme.background}
                     disableBottomInset={isTabs && Platform.OS === 'ios'}
                   >
-                    <MoodBackground />
                     <StatusBar style="auto" />
                     <BottomSheetModalProvider>
                       <I18nextProvider i18n={i18n}>
@@ -189,26 +206,33 @@ export default function RootLayout() {
                           {isAuthenticated && mustChangePassword ? (
                             <ForceChangePassword />
                           ) : (
-                            <Stack
-                              screenOptions={{
-                                headerShown: false,
-                                contentStyle: {
-                                  backgroundColor: isDiariesTab ? 'transparent' : theme.background,
-                                },
-                              }}
-                            >
-                              <Stack.Screen name="theme-picker" options={{ headerShown: false }} />
-                              <Stack.Screen name="setup" options={{ headerShown: false }} />
-                              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                              <Stack.Screen
-                                name="share"
-                                options={{
-                                  presentation: 'modal',
-                                  animation: 'slide_from_bottom',
+                            <ThemeProvider value={navTheme}>
+                              <Stack
+                                screenOptions={{
                                   headerShown: false,
+                                  contentStyle: {
+                                    backgroundColor: isDiariesTab
+                                      ? 'transparent'
+                                      : theme.background,
+                                  },
                                 }}
-                              />
-                            </Stack>
+                              >
+                                <Stack.Screen
+                                  name="theme-picker"
+                                  options={{ headerShown: false }}
+                                />
+                                <Stack.Screen name="setup" options={{ headerShown: false }} />
+                                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                                <Stack.Screen
+                                  name="share"
+                                  options={{
+                                    presentation: 'modal',
+                                    animation: 'slide_from_bottom',
+                                    headerShown: false,
+                                  }}
+                                />
+                              </Stack>
+                            </ThemeProvider>
                           )}
                           {themeName !== 'cleanSlate' &&
                             (segments[0] as string) !== 'theme-picker' && (

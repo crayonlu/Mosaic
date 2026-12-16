@@ -40,6 +40,10 @@
 > 与 `app/setup.tsx`（Input×3、Button×2）等屏幕直接消费，屏幕本身未改一行，只通过封装享受到 Expo UI。
 > 也就是说 “settings/setup forms run on @expo/ui” 是通过这三个 wrapper 达成的。
 
+2026-12-16 回退：#5 `HeaderActionMenu` 恢复为自研 `Modal` 菜单（`components/ui/HeaderActionMenu.tsx`），不再使用
+`@expo/ui/community/menu`。原因是 iOS 26 系统 `Menu` 的阴影只有左右两侧可见、上下被裁掉；自研菜单使用居中阴影
+（`shadowOffset {0,0}`）且不加 `overflow: hidden`，四边阴影对称。`icon` 也随自研菜单恢复。其余 7 项 MIGRATED 不变。
+
 ## 候选台账：BLOCKED（未迁移，含原因）
 
 | 候选 | 状态 | 具体 blocker |

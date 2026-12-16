@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — memo 详情页三点菜单阴影修复
+
+- memo 详情页右上角三点菜单改回自研 `Modal` 弹出菜单：iOS 26 系统 `Menu` 的阴影只有左右两侧可见、上下被裁掉。
+- 菜单面板去掉 `overflow: hidden`，阴影改用居中的 `shadowOffset { width: 0, height: 0 }`（沿用 `theme.shadows.medium` 的色值/模糊/透明度），四边阴影对称；菜单项 icon 也随之恢复。
+- `expo-ui-migration.test.js` 去掉 `HeaderActionMenu` 的 `@expo/ui/community/menu` 断言，新增 `components/ui/headerActionMenu.test.js`。
+
 ## 2026-12-16 — Offline-first connectivity state machine
 
 - Core connectivity logic is now a pure state machine separating device network state from server reachability; it covers online, degraded, offline, reconnecting and auth-expired states, backoff, retry, foreground and recovery events.

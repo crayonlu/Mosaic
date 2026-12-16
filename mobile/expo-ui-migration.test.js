@@ -50,11 +50,10 @@ describe('Expo UI migration audit', () => {
     expect(pkg.dependencies['@react-native-masked-view/masked-view']).toBeUndefined()
   })
 
-  test('the four custom control equivalents use @expo/ui community components', () => {
+  test('the three custom control equivalents use @expo/ui community components', () => {
     expect(read('components/ui/DatePickerSheet.tsx')).toContain(
       "from '@expo/ui/community/datetime-picker'"
     )
-    expect(read('components/ui/HeaderActionMenu.tsx')).toContain("from '@expo/ui/community/menu'")
     expect(read('components/ui/SlidingSegmentedControl.tsx')).toContain(
       "from '@expo/ui/community/segmented-control'"
     )

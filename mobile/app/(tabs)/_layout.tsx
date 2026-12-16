@@ -96,7 +96,9 @@ export default function TabLayout() {
 
   if (Platform.OS === 'ios') {
     return (
-      <NativeTabs>
+      <NativeTabs
+        unstable_nativeProps={{ nativeContainerStyle: { backgroundColor: 'transparent' } }}
+      >
         <NativeTabs.Trigger name="index" testID="tab-home">
           <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="book" />
           <NativeTabs.Trigger.Label>{t('tabs.home')}</NativeTabs.Trigger.Label>
@@ -108,7 +110,11 @@ export default function TabLayout() {
           />
           <NativeTabs.Trigger.Label>{t('tabs.archive')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="diaries" testID="tab-diaries">
+        <NativeTabs.Trigger
+          name="diaries"
+          testID="tab-diaries"
+          contentStyle={{ backgroundColor: 'transparent' }}
+        >
           <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
           <NativeTabs.Trigger.Label>{t('tabs.diaries')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
