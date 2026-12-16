@@ -3,14 +3,24 @@ import { Button } from '@/components/ui/Button'
 import { toast } from '@/components/ui/Toast'
 import { useThemeStore } from '@/stores/themeStore'
 import {
+  BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetScrollView,
   BottomSheetTextInput,
-} from '@expo/ui/community/bottom-sheet'
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet'
 import { diariesApi, memosApi, type DiaryResponse, type MemoWithResources } from '@mosaic/api'
 import { MOODS, type MoodKey } from '@mosaic/utils'
 import { useQueryClient } from '@tanstack/react-query'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
@@ -68,6 +78,19 @@ export const ArchiveDialog = forwardRef<ArchiveDialogRef, ArchiveDialogProps>(
       }
     }, [existingDiary])
 
+    const renderBackdrop = useCallback(
+      (props: BottomSheetBackdropProps) => (
+        <BottomSheetBackdrop
+          {...props}
+          appearsOnIndex={0}
+          disappearsOnIndex={-1}
+          opacity={0.35}
+          pressBehavior="close"
+        />
+      ),
+      []
+    )
+
     const handleConfirm = async () => {
       if (selectedMemos.length === 0) {
         toast.error(t('archive.selectMemo'))
@@ -109,10 +132,13 @@ export const ArchiveDialog = forwardRef<ArchiveDialogRef, ArchiveDialogProps>(
         enableDynamicSizing={false}
         enablePanDownToClose
         onDismiss={onDismiss}
+        backdropComponent={renderBackdrop}
         backgroundStyle={{ backgroundColor: theme.background }}
         handleIndicatorStyle={{ backgroundColor: theme.textSecondary }}
         keyboardBehavior="extend"
         keyboardBlurBehavior="restore"
+        enableBlurKeyboardOnGesture
+        android_keyboardInputMode="adjustResize"
       >
         <BottomSheetScrollView
           style={styles.content}

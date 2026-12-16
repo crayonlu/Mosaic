@@ -55,8 +55,10 @@ export function MoodBackground() {
 
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, moodBgStyle]}>
+      {/* Fade from the theme color at zero alpha; plain 'transparent' is rgba(0,0,0,0) and
+          iOS interpolates through black, which draws a gray band mid-screen. */}
       <LinearGradient
-        colors={['transparent', theme.background]}
+        colors={[`${theme.background}00`, theme.background]}
         style={StyleSheet.absoluteFill}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}

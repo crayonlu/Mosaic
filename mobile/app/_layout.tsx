@@ -1,5 +1,7 @@
 import ForceChangePassword from '@/components/auth/ForceChangePassword'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { ConnectionBanner } from '@/components/network/ConnectionBanner'
+import { reportAuthExpired } from '@/lib/network/authFailure'
 import { DevFpsOverlay } from '@/components/dev/FPSMonitor'
 import { MoodBackground } from '@/components/layout/MoodBackground'
 import { QueryProvider } from '@/components/QueryProvider'
@@ -15,23 +17,26 @@ import {
 } from '@/lib/native/safeProviders'
 import { useAuthStore } from '@/stores/authStore'
 import { useConnectionStore } from '@/stores/connectionStore'
+import { apiClient } from '@mosaic/api'
 import { useThemeStore } from '@/stores/themeStore'
-import { BottomSheetModalProvider } from '@expo/ui/community/bottom-sheet'
+import { BottomSheetModalProvider } from '@/lib/native/bottom-sheet'
 import { Image } from 'expo-image'
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 function SafeAreaContainer({
   children,
   backgroundColor,
+  disableBottomInset = false,
 }: {
   children: ReactNode
   backgroundColor: string
+  disableBottomInset?: boolean
 }) {
   const insets = useSafeAreaInsets()
 
@@ -42,7 +47,7 @@ function SafeAreaContainer({
         backgroundColor,
         paddingTop: insets.top,
         paddingRight: insets.right,
-        paddingBottom: insets.bottom,
+        paddingBottom: disableBottomInset ? 0 : insets.bottom,
         paddingLeft: insets.left,
       }}
     >
@@ -70,12 +75,10 @@ function ShareIntentHandler({ children }: { children: ReactNode }) {
 }
 
 export default function RootLayout() {
-  const { t, i18n: i18nInstance } = useTranslation()
+  const { i18n: i18nInstance } = useTranslation()
   const [langRevision, setLangRevision] = useState(0)
   const theme = useThemeStore(s => s.theme)
   const themeName = useThemeStore(s => s.themeName)
-  const isServerReachable = useConnectionStore(s => s.isServerReachable)
-  const lastError = useConnectionStore(s => s.lastError)
   const initialize = useConnectionStore(s => s.initialize)
   const isAuthenticated = useAuthStore(s => s.isAuthenticated)
   const isInitialized = useAuthStore(s => s.isInitialized)
@@ -98,6 +101,9 @@ export default function RootLayout() {
   }, [])
 
   useEffect(() => {
+    apiClient.onAuthFailed = () =>
+      reportAuthExpired(useConnectionStore.getState().dispatch, i18n.t('offline.authExpired'))
+
     const bootstrap = async () => {
       try {
         await initAuth()
@@ -151,8 +157,26 @@ export default function RootLayout() {
   }, [isAuthenticated, isInitialized, segments])
 
   const isDiariesTab = segments.at(0) === '(tabs)' && segments.at(1) === 'diaries'
+  const isTabs = segments.at(0) === '(tabs)'
 
   const isAppReady = isInitialized && !isLoading
+
+  // Navigators paint `colors.background` on their native containers. Keep it transparent so the
+  // root background and the Diaries mood gradient show through; screens paint their own surface.
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      colors: {
+        ...DefaultTheme.colors,
+        primary: theme.primary,
+        background: 'transparent',
+        card: theme.surface,
+        text: theme.text,
+        border: theme.border,
+      },
+    }),
+    [theme.primary, theme.surface, theme.text, theme.border]
+  )
 
   useEffect(() => {
     if (isAppReady) {
@@ -169,44 +193,46 @@ export default function RootLayout() {
             <SafeKeyboardProvider>
               <SafeAreaProvider>
                 <View style={{ flex: 1, backgroundColor: theme.background }}>
+                  <MoodBackground />
                   <SafeAreaContainer
                     backgroundColor={isDiariesTab ? 'transparent' : theme.background}
+                    disableBottomInset={isTabs && Platform.OS === 'ios'}
                   >
-                    <MoodBackground />
                     <StatusBar style="auto" />
                     <BottomSheetModalProvider>
                       <I18nextProvider i18n={i18n}>
                         <QueryProvider>
-                          {isAuthenticated && !isServerReachable && (
-                            <View style={[styles.offlineBanner, { backgroundColor: theme.error }]}>
-                              <Text style={[styles.offlineText, { color: theme.onPrimary }]}>
-                                {lastError || t('offline.cannotConnect')}
-                              </Text>
-                            </View>
-                          )}
+                          {isAuthenticated ? <ConnectionBanner /> : null}
                           {isAuthenticated && mustChangePassword ? (
                             <ForceChangePassword />
                           ) : (
-                            <Stack
-                              screenOptions={{
-                                headerShown: false,
-                                contentStyle: {
-                                  backgroundColor: isDiariesTab ? 'transparent' : theme.background,
-                                },
-                              }}
-                            >
-                              <Stack.Screen name="theme-picker" options={{ headerShown: false }} />
-                              <Stack.Screen name="setup" options={{ headerShown: false }} />
-                              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                              <Stack.Screen
-                                name="share"
-                                options={{
-                                  presentation: 'modal',
-                                  animation: 'slide_from_bottom',
+                            <ThemeProvider value={navTheme}>
+                              <Stack
+                                screenOptions={{
                                   headerShown: false,
+                                  contentStyle: {
+                                    backgroundColor: isDiariesTab
+                                      ? 'transparent'
+                                      : theme.background,
+                                  },
                                 }}
-                              />
-                            </Stack>
+                              >
+                                <Stack.Screen
+                                  name="theme-picker"
+                                  options={{ headerShown: false }}
+                                />
+                                <Stack.Screen name="setup" options={{ headerShown: false }} />
+                                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                                <Stack.Screen
+                                  name="share"
+                                  options={{
+                                    presentation: 'modal',
+                                    animation: 'slide_from_bottom',
+                                    headerShown: false,
+                                  }}
+                                />
+                              </Stack>
+                            </ThemeProvider>
                           )}
                           {themeName !== 'cleanSlate' &&
                             (segments[0] as string) !== 'theme-picker' && (

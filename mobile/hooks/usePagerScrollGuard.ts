@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import type { PagerViewRef } from '@expo/ui/community/pager-view'
+import type { PagerViewRef } from '@/lib/native/pager-view'
 
 interface UsePagerScrollGuardOptions {
   /** The ref to the PagerView instance. */

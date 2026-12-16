@@ -1,56 +1,68 @@
 import { useThemeStore } from '@/stores/themeStore'
-import { Host, TextInput as ExpoTextInput, useNativeState } from '@expo/ui'
-import type { TextInputProps as ExpoTextInputProps } from '@expo/ui'
 import { Eye, EyeOff } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
-import { StyleSheet, Text, TouchableOpacity, TextStyle, View } from 'react-native'
+import { type ComponentRef, forwardRef, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Keyboard,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 
-interface InputProps extends Pick<
-  ExpoTextInputProps,
-  | 'placeholder'
-  | 'editable'
-  | 'multiline'
-  | 'numberOfLines'
-  | 'secureTextEntry'
-  | 'autoCapitalize'
-  | 'autoCorrect'
-  | 'keyboardType'
-  | 'autoComplete'
-  | 'autoFocus'
-  | 'maxLength'
-  | 'testID'
-  | 'onSubmitEditing'
-> {
+interface InputProps extends TextInputProps {
   label?: string
   error?: string
   showPasswordToggle?: boolean
-  value?: string
-  onChangeText?: (text: string) => void
-  style?: TextStyle
 }
 
-export function Input({
-  label,
-  error,
-  showPasswordToggle,
-  value,
-  onChangeText,
-  style,
-  ...props
-}: InputProps) {
+export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(function Input(
+  { label, error, showPasswordToggle, style, ...props },
+  ref
+) {
   const { theme } = useThemeStore()
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null)
+  const isFocusedRef = useRef(false)
 
-  // Expo UI's native TextInput is driven by an ObservableState instead of a
-  // plain string. Keep it in sync with the controlled `value` prop.
-  const text = useNativeState(value ?? '')
+  const setRef = useCallback(
+    (node: ComponentRef<typeof TextInput> | null) => {
+      inputRef.current = node
+      if (typeof ref === 'function') {
+        ref(node)
+      } else if (ref) {
+        ref.current = node
+      }
+    },
+    [ref]
+  )
+
+  const lastShowTimeRef = useRef(0)
 
   useEffect(() => {
-    if (text.get() !== (value ?? '')) {
-      text.set(value ?? '')
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      if (isFocusedRef.current) {
+        const hideTime = Date.now()
+        setTimeout(() => {
+          // Only blur if keyboard didn't show again (secureTextEntry re-init, etc.)
+          if (isFocusedRef.current && lastShowTimeRef.current < hideTime) {
+            inputRef.current?.blur()
+          }
+        }, 200)
+      }
+    })
+
+    const showSub = Keyboard.addListener('keyboardDidShow', () => {
+      lastShowTimeRef.current = Date.now()
+    })
+
+    return () => {
+      hideSub.remove()
+      showSub.remove()
     }
-  }, [value, text])
+  }, [])
 
   const borderColor = error ? theme.error : isFocused ? theme.primary : 'transparent'
   const borderWidth = error || isFocused ? 1 : 0
@@ -60,7 +72,6 @@ export function Input({
     <View style={styles.container}>
       {label && <Text style={[styles.label, { color: theme.text }]}>{label}</Text>}
       <View
-        testID={props.testID}
         style={[
           styles.inputWrapper,
           {
@@ -72,25 +83,31 @@ export function Input({
           },
         ]}
       >
-        <Host style={styles.host}>
-          <ExpoTextInput
-            {...props}
-            value={text}
-            onChangeText={next => {
-              text.set(next)
-              onChangeText?.(next)
-            }}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            secureTextEntry={showPasswordToggle ? !passwordVisible : props.secureTextEntry}
-            placeholderTextColor={theme.textSecondary}
-            textStyle={{
-              color: style?.color ?? theme.text,
-              fontSize: style?.fontSize ?? theme.typography.bodyLarge.fontSize,
-            }}
-            style={styles.input}
-          />
-        </Host>
+        <TextInput
+          ref={setRef}
+          style={[
+            styles.input,
+            {
+              color: theme.text,
+              fontSize: theme.typography.bodyLarge.fontSize,
+              flex: 1,
+            },
+            style,
+          ]}
+          placeholderTextColor={theme.textSecondary}
+          secureTextEntry={showPasswordToggle && !passwordVisible}
+          onFocus={e => {
+            setIsFocused(true)
+            isFocusedRef.current = true
+            props.onFocus?.(e)
+          }}
+          onBlur={e => {
+            setIsFocused(false)
+            isFocusedRef.current = false
+            props.onBlur?.(e)
+          }}
+          {...props}
+        />
         {showPasswordToggle && (
           <TouchableOpacity
             style={styles.toggleButton}
@@ -107,7 +124,7 @@ export function Input({
       {error && <Text style={[styles.error, { color: theme.error }]}>{error}</Text>}
     </View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   container: {
@@ -124,12 +141,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
   },
-  host: {
-    flex: 1,
-    minHeight: 48,
-  },
   input: {
     height: 48,
+    flex: 1,
   },
   toggleButton: {
     padding: 8,

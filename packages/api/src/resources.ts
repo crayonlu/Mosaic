@@ -13,9 +13,31 @@ import type {
   UserResponse,
 } from './types'
 
+// Legacy hosts that should be rewritten to the current API base URL
+const LEGACY_HOSTS = ['m.cyncyn.xyz', 'm.cyncyn.com']
+
 export function toAbsoluteUrl(url?: string): string {
   if (!url) return ''
-  if (/^https?:/i.test(url)) return url
+
+  // Rewrite legacy absolute URLs to use the current API base URL
+  if (/^https?:/i.test(url)) {
+    try {
+      const parsed = new URL(url)
+      if (LEGACY_HOSTS.includes(parsed.host)) {
+        const baseUrl = apiClient.getBaseUrl()
+        if (baseUrl) {
+          const baseParsed = new URL(baseUrl)
+          parsed.host = baseParsed.host
+          parsed.protocol = baseParsed.protocol
+          return parsed.toString()
+        }
+      }
+    } catch {
+      // Invalid URL, return as-is
+    }
+    return url
+  }
+
   const baseUrl = apiClient.getBaseUrl()
   if (!baseUrl) {
     console.warn('[resourcesApi] baseUrl is not set, URL may be invalid:', url)

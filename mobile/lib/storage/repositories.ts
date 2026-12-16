@@ -6,7 +6,7 @@ import type {
   Resource,
   ResourceMetadata,
 } from '@mosaic/api'
-import type { SQLiteDatabase } from 'expo-sqlite'
+import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite'
 import { getDatabase } from './database'
 
 async function withTransaction<T>(db: SQLiteDatabase, fn: () => Promise<T>): Promise<T> {
@@ -881,4 +881,123 @@ export async function applyPulledResources(
       }
     }
   })
+}
+
+// ─── Offline write queue ───
+
+import type { PendingMutation, PendingMutationPatch } from '@/lib/offline/writeQueue'
+
+interface PendingMutationRow {
+  id: string
+  type: PendingMutation['type']
+  entity_id: string
+  payload: string
+  idempotency_key: string
+  status: PendingMutation['status']
+  attempts: number
+  next_retry_at: number
+  last_error: string | null
+  created_at: number
+  updated_at: number
+}
+
+function toPendingMutation(row: PendingMutationRow): PendingMutation {
+  return {
+    id: row.id,
+    type: row.type,
+    entityId: row.entity_id,
+    payload: JSON.parse(row.payload) as Record<string, unknown>,
+    idempotencyKey: row.idempotency_key,
+    status: row.status,
+    attempts: row.attempts,
+    nextRetryAt: row.next_retry_at,
+    lastError: row.last_error,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export async function enqueuePendingMutation(mutation: PendingMutation): Promise<boolean> {
+  const db = await getDatabase()
+  const result = await db.runAsync(
+    `INSERT OR IGNORE INTO pending_mutations
+      (id, type, entity_id, payload, idempotency_key, status, attempts,
+       next_retry_at, last_error, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    mutation.id,
+    mutation.type,
+    mutation.entityId,
+    JSON.stringify(mutation.payload),
+    mutation.idempotencyKey,
+    mutation.status,
+    mutation.attempts,
+    mutation.nextRetryAt,
+    mutation.lastError,
+    mutation.createdAt,
+    mutation.updatedAt
+  )
+  return result.changes > 0
+}
+
+export async function getPendingMutation(id: string): Promise<PendingMutation | undefined> {
+  const db = await getDatabase()
+  const row = await db.getFirstAsync<PendingMutationRow>(
+    'SELECT * FROM pending_mutations WHERE id = ?',
+    id
+  )
+  return row ? toPendingMutation(row) : undefined
+}
+
+export async function listPendingMutations(limit = 50): Promise<PendingMutation[]> {
+  const db = await getDatabase()
+  const rows = await db.getAllAsync<PendingMutationRow>(
+    `SELECT * FROM pending_mutations
+     WHERE status != 'completed'
+     ORDER BY next_retry_at ASC, created_at ASC
+     LIMIT ?`,
+    limit
+  )
+  return rows.map(toPendingMutation)
+}
+
+export async function countPendingMutations(): Promise<number> {
+  const db = await getDatabase()
+  const row = await db.getFirstAsync<{ count: number }>(
+    `SELECT count(*) AS count FROM pending_mutations WHERE status != 'completed'`
+  )
+  return row?.count ?? 0
+}
+
+export async function updatePendingMutation(
+  id: string,
+  patch: PendingMutationPatch
+): Promise<void> {
+  const fields: string[] = []
+  const values: SQLiteBindValue[] = []
+  for (const [key, column] of [
+    ['status', 'status'],
+    ['attempts', 'attempts'],
+    ['nextRetryAt', 'next_retry_at'],
+    ['lastError', 'last_error'],
+    ['updatedAt', 'updated_at'],
+  ] as const) {
+    if (patch[key] !== undefined) {
+      fields.push(`${column} = ?`)
+      values.push(patch[key] as SQLiteBindValue)
+    }
+  }
+  if (fields.length === 0) return
+  const db = await getDatabase()
+  values.push(id)
+  await db.runAsync(`UPDATE pending_mutations SET ${fields.join(', ')} WHERE id = ?`, ...values)
+}
+
+export async function deletePendingMutation(id: string): Promise<void> {
+  const db = await getDatabase()
+  await db.runAsync('DELETE FROM pending_mutations WHERE id = ?', id)
+}
+
+export async function deleteLocalMemo(id: string): Promise<void> {
+  const db = await getDatabase()
+  await db.runAsync('DELETE FROM memos WHERE id = ?', id)
 }

@@ -11,7 +11,7 @@ import { useThemeStore } from '@/stores/themeStore'
 import { type MemoWithResources } from '@mosaic/api'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Animated, StyleSheet, View } from 'react-native'
+import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const TAB_BAR_HEIGHT = 54
@@ -62,7 +62,7 @@ export default function HomeScreen() {
     aiSummary?: string
   ) => {
     const trimmedContent = content.trim()
-    if ((!trimmedContent && resources.length === 0) || !canUseNetwork || isPending) {
+    if ((!trimmedContent && resources.length === 0) || isPending) {
       return
     }
 
@@ -106,7 +106,14 @@ export default function HomeScreen() {
             },
           ]}
         >
-          <MemoInput onSubmit={handleSubmit} disabled={!canUseNetwork || isPending} />
+          <MemoInput onSubmit={handleSubmit} disabled={isPending} />
+          {!canUseNetwork ? (
+            <View style={styles.offlineHint}>
+              <Text style={{ color: theme.textSecondary, fontSize: 12 }}>
+                {t('offline.queued')}
+              </Text>
+            </View>
+          ) : null}
           <Animated.View
             pointerEvents="none"
             style={[
@@ -138,6 +145,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
+  offlineHint: { paddingHorizontal: 12, paddingBottom: 6 },
   inputContainer: {
     padding: 12,
   },

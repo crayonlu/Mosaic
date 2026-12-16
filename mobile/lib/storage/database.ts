@@ -80,6 +80,23 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
           mood_score  REAL
         );
 
+        CREATE TABLE IF NOT EXISTS pending_mutations (
+          id               TEXT PRIMARY KEY NOT NULL,
+          type             TEXT NOT NULL,
+          entity_id        TEXT NOT NULL,
+          payload          TEXT NOT NULL,
+          idempotency_key  TEXT NOT NULL UNIQUE,
+          status           TEXT NOT NULL DEFAULT 'pending',
+          attempts         INTEGER NOT NULL DEFAULT 0,
+          next_retry_at    INTEGER NOT NULL,
+          last_error       TEXT,
+          created_at       INTEGER NOT NULL,
+          updated_at       INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_pending_mutations_due
+          ON pending_mutations(status, next_retry_at);
+
         CREATE TABLE IF NOT EXISTS sync_cursors (
           entity_type  TEXT PRIMARY KEY NOT NULL,
           last_sync_at INTEGER NOT NULL
@@ -122,6 +139,27 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
           }
         }
         await database.execAsync('PRAGMA user_version = 2')
+      }
+
+      if (dbVersion < 3) {
+        await database.execAsync(`
+          CREATE TABLE IF NOT EXISTS pending_mutations (
+            id               TEXT PRIMARY KEY NOT NULL,
+            type             TEXT NOT NULL,
+            entity_id        TEXT NOT NULL,
+            payload          TEXT NOT NULL,
+            idempotency_key  TEXT NOT NULL UNIQUE,
+            status           TEXT NOT NULL DEFAULT 'pending',
+            attempts         INTEGER NOT NULL DEFAULT 0,
+            next_retry_at    INTEGER NOT NULL,
+            last_error       TEXT,
+            created_at       INTEGER NOT NULL,
+            updated_at       INTEGER NOT NULL
+          );
+          CREATE INDEX IF NOT EXISTS idx_pending_mutations_due
+            ON pending_mutations(status, next_retry_at);
+        `)
+        await database.execAsync('PRAGMA user_version = 3')
       }
 
       db = database

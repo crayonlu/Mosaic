@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { Tabs } from 'expo-router'
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs'
+import { NativeTabs } from 'expo-router/native-tabs'
 import { Book, Calendar, Files, Search, Settings } from 'lucide-react-native'
 import React, { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -92,6 +93,54 @@ export default function TabLayout() {
       staleTime: 5 * 60 * 1000,
     })
   }, [queryClient])
+
+  if (Platform.OS === 'ios') {
+    return (
+      <NativeTabs
+        unstable_nativeProps={{ nativeContainerStyle: { backgroundColor: 'transparent' } }}
+      >
+        <NativeTabs.Trigger name="index" testID="tab-home">
+          <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="book" />
+          <NativeTabs.Trigger.Label>{t('tabs.home')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="archive" testID="tab-archive">
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'folder', selected: 'folder.fill' }}
+            md="folder"
+          />
+          <NativeTabs.Trigger.Label>{t('tabs.archive')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger
+          name="diaries"
+          testID="tab-diaries"
+          contentStyle={{ backgroundColor: 'transparent' }}
+        >
+          <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+          <NativeTabs.Trigger.Label>{t('tabs.diaries')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="search" testID="tab-search">
+          <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+          <NativeTabs.Trigger.Label>{t('tabs.search')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="settings" testID="tab-settings">
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
+            md="settings"
+          />
+          <NativeTabs.Trigger.Label>{t('tabs.settings')}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        {__DEV__ ? (
+          <NativeTabs.Trigger name="dev" testID="tab-dev">
+            <NativeTabs.Trigger.Icon
+              sf={{ default: 'hammer', selected: 'hammer.fill' }}
+              md="build"
+            />
+            <NativeTabs.Trigger.Label>Dev</NativeTabs.Trigger.Label>
+          </NativeTabs.Trigger>
+        ) : null}
+      </NativeTabs>
+    )
+  }
 
   return (
     <Tabs

@@ -1,6 +1,6 @@
 import { useTheme } from '@/hooks/useTheme'
-import { Host, Switch } from '@expo/ui'
 import { useCallback, useEffect, useState } from 'react'
+import { Switch } from 'react-native'
 
 export interface SwitchBtnProps {
   value: boolean
@@ -27,12 +27,14 @@ export function SwitchBtn({ value, onValueChange, disabled }: SwitchBtnProps) {
   )
 
   return (
-    <Host
-      matchContents
-      seedColor={theme.primary}
+    <Switch
+      value={localValue}
+      onValueChange={handleChange}
+      disabled={isDisabled}
+      trackColor={{ false: theme.borderStrong, true: theme.primary }}
+      thumbColor={localValue ? theme.surface : theme.background}
+      ios_backgroundColor={theme.borderStrong}
       style={{ opacity: isDisabled ? theme.state.disabledOpacity : 1 }}
-    >
-      <Switch value={localValue} onValueChange={handleChange} disabled={isDisabled} />
-    </Host>
+    />
   )
 }

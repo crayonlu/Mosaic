@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-16 — Expo UI 仅用于 iOS，Android 恢复 RN 组件
+
+- Expo UI 控件按平台拆分：`X.ios.tsx` 保留 Expo UI（SwiftUI），`X.tsx` 恢复迁移前的 React Native 实现给 Android 使用。涉及 `Button`、`Input`、`SwitchBtn`、`DatePickerSheet`、`SlidingSegmentedControl`、`MoodDragBar`、`ArchiveDialog`、`SearchFilters`。
+- pager、masked view、bottom-sheet provider 改走 `lib/native/*` 平台封装：iOS 用 `@expo/ui/community/*`，Android 用 `react-native-pager-view`、`@react-native-masked-view/masked-view`、`@gorhom/bottom-sheet`（重新加回依赖）。
+- 修复 Android 上点按钮中间没反应：Compose `ExpoButton` 会抢走外层 `Pressable` 的点击，恢复 RN `Button` 后解决；Android `Button` 保留 `testID` 供 E2E 使用。
+- 修复系统关闭动画（减少动态效果）时主题选择页卡片不显示：此时跳过 `FadeInUp` 入场动画。
+- `expo-ui-migration.test.js` 改为校验 `@expo/ui` 只出现在 iOS 平台文件中。
+
+## 2026-12-16 — memo 详情页三点菜单阴影修复
+
+- memo 详情页右上角三点菜单改回自研 `Modal` 弹出菜单：iOS 26 系统 `Menu` 的阴影只有左右两侧可见、上下被裁掉。
+- 菜单面板去掉 `overflow: hidden`，阴影改用居中的 `shadowOffset { width: 0, height: 0 }`（沿用 `theme.shadows.medium` 的色值/模糊/透明度），四边阴影对称；菜单项 icon 也随之恢复。
+- `expo-ui-migration.test.js` 去掉 `HeaderActionMenu` 的 `@expo/ui/community/menu` 断言，新增 `components/ui/headerActionMenu.test.js`。
+
+## 2026-12-16 — Offline-first connectivity state machine
+
+- Core connectivity logic is now a pure state machine separating device network state from server reachability; it covers online, degraded, offline, reconnecting and auth-expired states, backoff, retry, foreground and recovery events.
+- expo-network and AppState feed the state machine; health probes use exponential backoff and stop when the device is offline or the session is expired.
+- App shell renders a non-blocking, actionable `ConnectionBanner`; lists show a dedicated offline-without-cache empty state; write screens retain drafts/offline edits with explicit queue copy instead of silently disabled inputs.
+- Auth expiry is wired from real 401 paths through `apiClient.onAuthFailed` and the shared `useErrorHandler`, so the auth-expired banner state is reachable in the app.
+- Offline reads report cache/stale/error classification through the real `withOfflineFallback` path.
+- Durable SQLite write queue with idempotency key, backoff and reconnect flush; memo create/update/delete queue locally when offline.
 ## 2026-12-15 — v1.1.5 Expo UI 原生控件迁移 + Maestro E2E
 
 - 移动端控件迁移到 Expo UI 58.1.2：BottomSheet / PagerView / MaskedView 三个 drop-in，DatePickerSheet / HeaderActionMenu / SlidingSegmentedControl / MoodDragBar 四个等价原生控件，以及 Button / Input / SwitchBtn 三个 universal 封装。

@@ -1,9 +1,10 @@
 import { SimpleMemoListSkeleton } from '@/components/ui'
 import { useInfiniteMemos, useMemo as useMemoQuery, useMemosByDate } from '@/lib/query'
 import { stringUtils } from '@/lib/utils/string'
+import { useConnectionStore } from '@/stores/connectionStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { type MemoWithResources } from '@mosaic/api'
-import { FileX } from 'lucide-react-native'
+import { FileX, WifiOff } from 'lucide-react-native'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -52,6 +53,7 @@ interface MemoSection {
 export function MemoList({ date, onMemoPress, onMemoDelete, headerComponent }: MemoListProps) {
   const { t } = useTranslation()
   const { theme } = useThemeStore()
+  const phase = useConnectionStore(s => s.phase)
   const sectionListRef = useRef<SectionList<MemoWithResources, MemoSection>>(null)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -179,22 +181,27 @@ export function MemoList({ date, onMemoPress, onMemoDelete, headerComponent }: M
     [onMemoPress, handleDelete]
   )
 
-  const renderEmptyState = useMemo(
-    () => (
+  const renderEmptyState = useMemo(() => {
+    const offline = phase === 'offline' || phase === 'degraded'
+    const Icon = offline ? WifiOff : FileX
+    return (
       <View style={styles.emptyContainer}>
         <View style={[styles.emptyIcon]}>
-          <FileX size={48} color={theme.primary} strokeWidth={1.5} />
+          <Icon size={48} color={theme.primary} strokeWidth={1.5} />
         </View>
         <Text style={[styles.emptyTitle, { color: theme.text }]}>
-          {date ? t('memo.emptyToday') : t('memo.empty')}
+          {offline ? t('offline.noCache') : date ? t('memo.emptyToday') : t('memo.empty')}
         </Text>
         <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-          {date ? t('memo.emptyTodayHint') : t('memo.emptyHint')}
+          {offline
+            ? t('offline.noCacheHint')
+            : date
+              ? t('memo.emptyTodayHint')
+              : t('memo.emptyHint')}
         </Text>
       </View>
-    ),
-    [t, date, theme.primary, theme.text, theme.textSecondary]
-  )
+    )
+  }, [t, date, phase, theme.primary, theme.text, theme.textSecondary])
 
   const renderFooter = useMemo(() => {
     if (memos.length === 0) return null

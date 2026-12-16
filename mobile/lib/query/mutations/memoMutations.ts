@@ -1,4 +1,7 @@
 import { toast } from '@/components/ui/Toast'
+import { classifyReadError } from '@/lib/network/errorClassification'
+import { queueCreateMemo, queueDeleteMemo, queueUpdateMemo } from '@/lib/offline/queueWrites'
+import { useConnectionStore } from '@/stores/connectionStore'
 import i18n from '@/lib/i18n'
 import type { CreateMemoRequest, UpdateMemoRequest } from '@mosaic/api'
 import { memosApi } from '@mosaic/api'
@@ -8,7 +11,23 @@ export function useCreateMemo() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: CreateMemoRequest) => memosApi.create(data),
+    mutationFn: async (data: CreateMemoRequest) => {
+      const phase = useConnectionStore.getState().phase
+      if (phase !== 'online') {
+        toast.show({ type: 'success', title: i18n.t('offline.queued') })
+        return queueCreateMemo(data)
+      }
+      try {
+        return await memosApi.create(data)
+      } catch (error) {
+        const kind = classifyReadError(error, phase)
+        if (kind === 'offline' || kind === 'timeout') {
+          toast.show({ type: 'success', title: i18n.t('offline.queued') })
+          return queueCreateMemo(data)
+        }
+        throw error
+      }
+    },
     onSuccess: memo => {
       // Write-through to normalized cache
       queryClient.setQueryData(['memo', memo.id], memo)
@@ -27,8 +46,23 @@ export function useUpdateMemo() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateMemoRequest }) =>
-      memosApi.update(id, data),
+    mutationFn: async ({ id, data }: { id: string; data: UpdateMemoRequest }) => {
+      const phase = useConnectionStore.getState().phase
+      if (phase !== 'online') {
+        toast.show({ type: 'success', title: i18n.t('offline.queuedUpdate') })
+        return queueUpdateMemo(id, data)
+      }
+      try {
+        return await memosApi.update(id, data)
+      } catch (error) {
+        const kind = classifyReadError(error, phase)
+        if (kind === 'offline' || kind === 'timeout') {
+          toast.show({ type: 'success', title: i18n.t('offline.queuedUpdate') })
+          return queueUpdateMemo(id, data)
+        }
+        throw error
+      }
+    },
     onSuccess: (memo, { id }) => {
       // Write-through to normalized cache — immediate update, no refetch
       queryClient.setQueryData(['memo', id], memo)
@@ -45,7 +79,23 @@ export function useDeleteMemo() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => memosApi.delete(id),
+    mutationFn: async (id: string) => {
+      const phase = useConnectionStore.getState().phase
+      if (phase !== 'online') {
+        toast.show({ type: 'success', title: i18n.t('offline.queuedDelete') })
+        return queueDeleteMemo(id)
+      }
+      try {
+        return await memosApi.delete(id)
+      } catch (error) {
+        const kind = classifyReadError(error, phase)
+        if (kind === 'offline' || kind === 'timeout') {
+          toast.show({ type: 'success', title: i18n.t('offline.queuedDelete') })
+          return queueDeleteMemo(id)
+        }
+        throw error
+      }
+    },
     onSuccess: (_data, id) => {
       // Remove from normalized cache
       queryClient.removeQueries({ queryKey: ['memo', id] })
