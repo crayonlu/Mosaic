@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { buildEnrichedMarkdownStyle } from '@/lib/markdown/enrichedMarkdownStyle'
+import { useThemeStore } from '@/stores/themeStore'
 
 const BASE = Platform.OS === 'android' ? 'http://10.0.2.2:19001' : 'http://127.0.0.1:19001'
 
@@ -28,6 +30,8 @@ function reasoningOf(message: UIMessage) {
 
 export default function SpikeChatScreen() {
   const insets = useSafeAreaInsets()
+  const { theme } = useThemeStore()
+  const markdownStyle = useMemo(() => buildEnrichedMarkdownStyle(theme), [theme])
   const listRef = useRef<LegendListRef>(null)
   const [chatId] = useState(() => `spike-${Date.now()}`)
   const sentAt = useRef(0)
@@ -130,7 +134,12 @@ export default function SpikeChatScreen() {
               <Text style={styles.reasoning}>{reasoningOf(item)}</Text>
             ) : null}
             {item.role === 'assistant' ? (
-              <EnrichedMarkdownText markdown={textOf(item)} flavor={flavor} streamingAnimation />
+              <EnrichedMarkdownText
+                markdown={textOf(item)}
+                flavor={flavor}
+                markdownStyle={markdownStyle}
+                streamingAnimation
+              />
             ) : (
               <Text style={styles.userText}>{textOf(item)}</Text>
             )}

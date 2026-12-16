@@ -1,4 +1,4 @@
-import type { Theme } from '@/constants/theme'
+import type { CodeSyntaxColors, Theme } from '@/constants/theme'
 import { useThemeStore } from '@/stores/themeStore'
 import { createLowlight } from 'lowlight'
 import taskLists from 'markdown-it-task-lists'
@@ -94,7 +94,7 @@ function getCodeSegments(code: string, language: string): CodeSegment[] {
   return segments
 }
 
-function tokenStyle(tokenType?: string) {
+function tokenStyle(tokenType: string | undefined, syntax: CodeSyntaxColors) {
   switch (tokenType) {
     case 'keyword':
     case 'selector-tag':
@@ -102,18 +102,18 @@ function tokenStyle(tokenType?: string) {
     case 'section':
     case 'type':
     case 'name':
-      return styles.codeTokenKeyword
+      return { color: syntax.keyword }
     case 'string':
-      return styles.codeTokenString
+      return { color: syntax.string }
     case 'number':
     case 'literal':
     case 'symbol':
-      return styles.codeTokenNumber
+      return { color: syntax.number }
     case 'comment':
-      return styles.codeTokenComment
+      return { color: syntax.comment, fontStyle: 'italic' as const }
     case 'function':
     case 'attr':
-      return styles.codeTokenFunction
+      return { color: syntax.function }
     default:
       return undefined
   }
@@ -125,8 +125,8 @@ function CodeBlock({ language, code, theme }: { language: string; code: string; 
   const themedStyles = useMemo(
     () => ({
       container: {
-        borderColor: theme.border,
-        backgroundColor: theme.surface,
+        borderColor: theme.code.border,
+        backgroundColor: theme.code.background,
       },
       header: {
         backgroundColor: theme.surfaceStrong,
@@ -136,10 +136,10 @@ function CodeBlock({ language, code, theme }: { language: string; code: string; 
         color: theme.textSecondary,
       },
       body: {
-        backgroundColor: theme.surface,
+        backgroundColor: theme.code.background,
       },
       text: {
-        color: theme.text,
+        color: theme.code.text,
         fontFamily: theme.fontFamilyMono,
       },
     }),
@@ -156,7 +156,11 @@ function CodeBlock({ language, code, theme }: { language: string; code: string; 
           {segments.map((segment, index) => (
             <Text
               key={`seg-${index}`}
-              style={[styles.codeBlockText, themedStyles.text, tokenStyle(segment.tokenType)]}
+              style={[
+                styles.codeBlockText,
+                themedStyles.text,
+                tokenStyle(segment.tokenType, theme.code.syntax),
+              ]}
             >
               {segment.text}
             </Text>
@@ -435,22 +439,6 @@ const styles = StyleSheet.create({
   codeBlockText: {
     fontSize: 13,
     lineHeight: 20,
-  },
-  codeTokenKeyword: {
-    color: '#ff7b72',
-  },
-  codeTokenString: {
-    color: '#a5d6ff',
-  },
-  codeTokenNumber: {
-    color: '#ffa657',
-  },
-  codeTokenComment: {
-    color: '#8b949e',
-    fontStyle: 'italic',
-  },
-  codeTokenFunction: {
-    color: '#d2a8ff',
   },
   tableContainer: {
     minWidth: 280,
