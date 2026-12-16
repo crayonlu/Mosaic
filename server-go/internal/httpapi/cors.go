@@ -19,7 +19,10 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 
 	const (
 		allowMethods = "GET, POST, PUT, DELETE, OPTIONS"
-		allowHeaders = "Authorization, Accept, Content-Type"
+		// Last-Event-ID resumes SSE streams; Idempotency-Key deduplicates chat sends.
+		allowHeaders = "Authorization, Accept, Content-Type, Last-Event-ID, Idempotency-Key"
+		// Browser clients (admin UI) need to read the AI SDK stream protocol header.
+		exposeHeaders = "x-vercel-ai-ui-message-stream"
 	)
 
 	return func(next http.Handler) http.Handler {
@@ -34,6 +37,7 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 			if permissive || listed {
 				header := w.Header()
 				header.Set("Access-Control-Allow-Origin", origin)
+				header.Set("Access-Control-Expose-Headers", exposeHeaders)
 				header.Add("Vary", "Origin")
 				if !permissive {
 					header.Set("Access-Control-Allow-Credentials", "true")
