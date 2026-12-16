@@ -27,19 +27,30 @@ func ModelMessages(
 	maxImages, maxPerMessage int,
 	load ImageLoader,
 ) ([]llm.Message, error) {
-	out := make([]llm.Message, 0, len(messages)*2)
+	// Spend the image budget on the newest turns first, so the latest question
+	// always keeps its attachments.
+	allowance := make([]int, len(messages))
 	remaining := maxImages
-	for _, m := range messages {
+	for i := len(messages) - 1; i >= 0 && remaining > 0; i-- {
+		if messages[i].Role != "user" {
+			continue
+		}
+		n := min(len(imageResourceIDs(messages[i].Parts)), maxPerMessage, remaining)
+		allowance[i] = n
+		remaining -= n
+	}
+
+	out := make([]llm.Message, 0, len(messages)*2)
+	for i, m := range messages {
 		switch m.Role {
 		case "user":
 			var images []service.ImageInput
-			if ids := imageResourceIDs(m.Parts); len(ids) > 0 && remaining > 0 && load != nil {
-				loaded, err := load(ids, min(remaining, maxPerMessage))
+			if ids := imageResourceIDs(m.Parts); allowance[i] > 0 && load != nil {
+				loaded, err := load(ids, allowance[i])
 				if err != nil {
 					return nil, err
 				}
 				images = loaded
-				remaining -= len(loaded)
 			}
 			turn := service.BuildUserMessage(m.Text(), images)
 			out = append(out, llm.Message{Role: "user", Content: turn.Content})
