@@ -104,7 +104,13 @@ func New(deps Deps) http.Handler {
 		registerSyncRoutes(r, deps.Sync)
 		registerUserAIConfigRoutes(r, deps.UserAIConfig)
 		registerAIRoutes(r, deps.AIConfigs, deps.AI, deps.ParseTags)
-		registerBotRoutes(r, deps.Bots)
+		// With the chat service wired, legacy bot-reply endpoints read and write
+		// conversations; otherwise they use the bot service directly.
+		var replies LegacyBotReplies = deps.Bots
+		if deps.Chat != nil {
+			replies = deps.Chat
+		}
+		registerBotRoutes(r, deps.Bots, replies)
 		registerMemoryRoutes(r, deps.Memory)
 		if deps.Chat != nil && deps.Hub != nil {
 			registerChatRoutes(r, deps.Chat, deps.Hub)

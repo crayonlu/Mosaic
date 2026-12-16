@@ -145,6 +145,14 @@ func (s *ChatStore) ConversationForRun(ctx context.Context, runID uuid.UUID) (ch
 		 FROM conversations c JOIN runs r ON r.conversation_id = c.id WHERE r.id = $1`, runID))
 }
 
+// ConversationForMessage returns the user's conversation containing a message.
+func (s *ChatStore) ConversationForMessage(ctx context.Context, userID, messageID uuid.UUID) (chat.Conversation, error) {
+	return scanConversation(s.pool.QueryRow(ctx,
+		`SELECT `+conversationColumnsC+`
+		 FROM conversations c JOIN messages m ON m.conversation_id = c.id
+		 WHERE m.id = $1 AND c.user_id = $2`, messageID, userID))
+}
+
 // ConversationsForMemo lists a memo's conversations, oldest first.
 func (s *ChatStore) ConversationsForMemo(
 	ctx context.Context,

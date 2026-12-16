@@ -110,7 +110,7 @@ func buildChat(d chatDeps) (*chatRuntime, error) {
 
 	return &chatRuntime{
 		hub:     hub,
-		service: chat.NewService(chats, d.bots, chat.RiverJobs{Client: client}, hub),
+		service: chat.NewService(chats, d.bots, chat.RiverJobs{Client: client}, hub).WithConfigs(d.configs),
 		runner:  runner,
 		river:   client,
 	}, nil

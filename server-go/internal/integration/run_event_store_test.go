@@ -51,7 +51,7 @@ func TestRunEventStoreRoundTrip(t *testing.T) {
 
 	now := time.Now().UnixMilli()
 	batch := []stream.RunEvent{
-		{RunID: runID, Seq: 1, Part: `{"type":"start","messageId":"m"}`, CreatedAt: now - 10_000},
+		{RunID: runID, Seq: 1, Part: `{"type":"start","messageId":"m"}`, CreatedAt: 1}, // far older than anything other tests write
 		{RunID: runID, Seq: 2, Part: `{"type":"text-delta","id":"t","delta":"你好😀"}`, CreatedAt: now},
 		{RunID: runID, Seq: 3, Part: `"[DONE]"`, CreatedAt: now},
 	}
@@ -87,7 +87,9 @@ func TestRunEventStoreRoundTrip(t *testing.T) {
 		t.Fatalf("done part = %q", after1[1].Part)
 	}
 
-	deleted, err := events.DeleteRunEventsBefore(ctx, now-5_000)
+	// The cutoff only matches this test's oldest event, so events left by other
+	// tests sharing the database are not counted.
+	deleted, err := events.DeleteRunEventsBefore(ctx, 1_000)
 	if err != nil || deleted != 1 {
 		t.Fatalf("deleted = %d, %v; want 1", deleted, err)
 	}

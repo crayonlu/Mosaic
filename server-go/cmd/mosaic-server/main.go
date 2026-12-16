@@ -250,7 +250,7 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 	generation := service.NewMemoGenerationService(service.GenerationDeps{
 		Store:        store.NewMemoGenerationStore(pool),
 		Embeddings:   memoryEmbeddings,
-		Bots:         botService,
+		Bots:         chatRuntime.service,
 		Images:       botImages,
 		Configs:      chatConfigs,
 		Completions:  completer,
@@ -262,7 +262,7 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 
 	memoService := service.NewMemoService(
 		memoStore,
-		botService,
+		chatRuntime.service,
 		httpapi.NewHTMLClipFetcher(httpClient, cfg.HTML2LLMURL),
 		nil,
 		generation,

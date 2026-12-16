@@ -144,7 +144,7 @@ func reorderBotsHandler(bots *service.BotService) http.HandlerFunc {
 	}
 }
 
-func getBotRepliesHandler(bots *service.BotService) http.HandlerFunc {
+func getBotRepliesHandler(bots LegacyBotReplies) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, err := callerID(r)
 		if err != nil {
@@ -165,7 +165,7 @@ func getBotRepliesHandler(bots *service.BotService) http.HandlerFunc {
 	}
 }
 
-func getBotThreadHandler(bots *service.BotService) http.HandlerFunc {
+func getBotThreadHandler(bots LegacyBotReplies) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, err := callerID(r)
 		if err != nil {
@@ -186,7 +186,7 @@ func getBotThreadHandler(bots *service.BotService) http.HandlerFunc {
 	}
 }
 
-func triggerRepliesHandler(bots *service.BotService) http.HandlerFunc {
+func triggerRepliesHandler(bots LegacyBotReplies) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, err := callerID(r)
 		if err != nil {
@@ -206,7 +206,7 @@ func triggerRepliesHandler(bots *service.BotService) http.HandlerFunc {
 	}
 }
 
-func replyToBotHandler(bots *service.BotService) http.HandlerFunc {
+func replyToBotHandler(bots LegacyBotReplies) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, err := callerID(r)
 		if err != nil {

@@ -34,6 +34,7 @@ type ServiceStore interface {
 	ConversationsForMemo(ctx context.Context, userID, memoID uuid.UUID) ([]Conversation, error)
 	StartRun(ctx context.Context, in StartRunInput, enqueue Enqueue) (StartRunResult, error)
 	RunForUser(ctx context.Context, userID, runID uuid.UUID) (Run, error)
+	ConversationForMessage(ctx context.Context, userID, messageID uuid.UUID) (Conversation, error)
 	ActiveRun(ctx context.Context, conversationID uuid.UUID) (Run, error)
 	CancelQueuedRun(ctx context.Context, runID uuid.UUID, now int64) (bool, error)
 }
@@ -91,6 +92,19 @@ type Service struct {
 	jobs  Jobs
 	hub   Publisher
 	now   func() int64
+
+	configs interface {
+		ChatConfig(ctx context.Context, userID uuid.UUID) (domain.AIConfig, error)
+	}
+}
+
+// WithConfigs makes auto replies skip users without an AI configuration
+// instead of creating runs that fail.
+func (s *Service) WithConfigs(configs interface {
+	ChatConfig(ctx context.Context, userID uuid.UUID) (domain.AIConfig, error)
+}) *Service {
+	s.configs = configs
+	return s
 }
 
 func NewService(store ServiceStore, bots ServiceBots, jobs Jobs, hub Publisher) *Service {
@@ -377,6 +391,11 @@ func (s *Service) TriggerAuto(ctx context.Context, userID string, memoID uuid.UU
 	uid, err := parseUser(userID)
 	if err != nil {
 		return 0, err
+	}
+	if s.configs != nil {
+		if _, err := s.configs.ChatConfig(ctx, uid); err != nil {
+			return 0, internal(err)
+		}
 	}
 	memo, err := s.bots.MemoForBot(ctx, uid, memoID)
 	if errors.Is(err, domain.ErrNoRows) {
