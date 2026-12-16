@@ -1,11 +1,9 @@
 export {
   useBotReplies,
   useBots,
-  useBotThread,
   useCreateBot,
   useDeleteBot,
   useReorderBots,
-  useReplyToBot,
   useTriggerReplies,
   useUpdateBot,
 } from './useBots'

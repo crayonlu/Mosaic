@@ -1,4 +1,6 @@
-import { BotThreadSheet } from '@/components/bot/BotThreadSheet'
+import { openBotChat } from '@/lib/chat/client'
+import { useRunNotifications } from '@/lib/chat/useRunNotifications'
+import { useQueryClient } from '@tanstack/react-query'
 import { FullScreenEditor } from '@/components/editor/FullScreenEditor'
 import { MemoRevisionPage } from '@/components/memo/MemoRevisionPage'
 import { HeaderActionMenu, ScreenHeader } from '@/components/ui'
@@ -37,12 +39,12 @@ export default function MemoDetailScreen() {
 
   // Single consolidated query — returns memo + revisions + botReplies in one request
   const { data: detail, isLoading: detailLoading } = useMemoDetail(id ?? '')
+  useRunNotifications(id)
   const { mutateAsync: deleteMemo } = useDeleteMemo()
   const { mutateAsync: deleteRevision } = useDeleteRevision()
   const { mutateAsync: updateMemo } = useUpdateMemo()
   const [showEditor, setShowEditor] = useState(false)
-  const [botReply, setBotReply] = useState<BotReply | null>(null)
-  const [threadVisible, setThreadVisible] = useState(false)
+  const queryClient = useQueryClient()
 
   const memo = detail?.memo as MemoWithResources | undefined
   const revisions = detail?.revisions ?? []
@@ -127,10 +129,14 @@ export default function MemoDetailScreen() {
     router.push({ pathname: '/search', params: { tag } })
   }, [])
 
-  const handleBotReply = useCallback((reply: BotReply) => {
-    setBotReply(reply)
-    setThreadVisible(true)
-  }, [])
+  const handleBotReply = useCallback(
+    (reply: BotReply) => {
+      openBotChat(queryClient, reply.memoId, reply.bot.id).catch(() => {
+        toast.show({ type: 'error', title: t('chat.openFailed') })
+      })
+    },
+    [queryClient, t]
+  )
 
   const handleSaveAISummary = useCallback(
     async (text: string) => {
@@ -296,11 +302,6 @@ export default function MemoDetailScreen() {
           onSaveAISummary={handleSaveAISummary}
           onTagPress={handleTagPress}
         />
-        <BotThreadSheet
-          visible={threadVisible}
-          reply={botReply}
-          onClose={() => setThreadVisible(false)}
-        />
       </View>
     )
   }
@@ -374,11 +375,6 @@ export default function MemoDetailScreen() {
           )
         })}
       </PagerView>
-      <BotThreadSheet
-        visible={threadVisible}
-        reply={botReply}
-        onClose={() => setThreadVisible(false)}
-      />
     </View>
   )
 }

@@ -239,6 +239,18 @@
     "noRecommendations": "暂无推荐",
     "placeholder": "添加标签…"
   },
+  "chat": {
+    "emptyHint": "向 {{name}} 提问吧",
+    "retry": "重试",
+    "failed": "回复失败",
+    "interrupted": "回复已中断",
+    "openFailed": "无法打开对话",
+    "loadFailed": "对话加载失败",
+    "pickImage": "添加图片",
+    "removeImage": "移除图片",
+    "send": "发送",
+    "stop": "停止生成"
+  },
   "botThread": {
     "continueChat": "继续对话",
     "askPlaceholder": "继续追问...",
