@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"github.com/crayonlu/mosaic/server-go/internal/chat"
+	"github.com/crayonlu/mosaic/server-go/internal/stream"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -26,6 +28,11 @@ type Deps struct {
 	Admin        *service.AdminService
 	Bots         *service.BotService
 	Memory       *service.MemoryService
+
+	// Chat and Hub back the streaming conversation endpoints. Both are optional
+	// so handler tests that do not exercise chat can omit them.
+	Chat *chat.Service
+	Hub  *stream.Hub
 
 	// AIConfigs and AI back the /api/ai endpoints. ParseTags is the
 	// provider-independent tag extraction the suggest-tags endpoint applies to
@@ -99,6 +106,9 @@ func New(deps Deps) http.Handler {
 		registerAIRoutes(r, deps.AIConfigs, deps.AI, deps.ParseTags)
 		registerBotRoutes(r, deps.Bots)
 		registerMemoryRoutes(r, deps.Memory)
+		if deps.Chat != nil && deps.Hub != nil {
+			registerChatRoutes(r, deps.Chat, deps.Hub)
+		}
 	})
 
 	// The admin API.
@@ -106,6 +116,9 @@ func New(deps Deps) http.Handler {
 		r.Use(RequireAuth(deps.JWTSecret))
 		r.Use(RequireAdmin())
 		registerAdminAPIRoutes(r, deps.Admin)
+		if deps.Hub != nil {
+			serve(r, "/stream", map[string]http.HandlerFunc{http.MethodGet: adminStreamHandler(deps.Hub)})
+		}
 	})
 
 	return router

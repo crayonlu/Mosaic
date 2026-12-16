@@ -29,9 +29,8 @@ const runColumns = `id, conversation_id, assistant_message_id, river_job_id, tri
 const runColumnsR = `r.id, r.conversation_id, r.assistant_message_id, r.river_job_id, r.trigger,
 	r.status, r.model, r.step_count, r.created_at, r.started_at, r.finished_at`
 
-// Enqueue schedules a run's job inside the transaction that creates the run and
-// returns the job id.
-type Enqueue func(ctx context.Context, tx pgx.Tx, runID uuid.UUID) (int64, error)
+// Enqueue schedules a run's job inside the transaction that creates the run.
+type Enqueue = chat.Enqueue
 
 // ChatStore persists conversations, UIMessages and runs.
 type ChatStore struct {
@@ -182,6 +181,7 @@ func (s *ChatStore) Messages(
 		`SELECT * FROM (
 		   SELECT `+messageColumns+` FROM messages
 		   WHERE conversation_id = $1 AND ($2 = 0 OR created_at < $2)
+		     AND NOT COALESCE((metadata->>'superseded')::boolean, false)
 		   ORDER BY created_at DESC, id DESC LIMIT $3
 		 ) recent ORDER BY created_at, id`,
 		conversationID, beforeMs, limit)
@@ -228,6 +228,14 @@ func (s *ChatStore) StartRun(
 
 	var result chat.StartRunResult
 	parentID := in.ParentMessageID
+	if in.SupersedeMessageID != nil {
+		if _, err := tx.Exec(ctx,
+			`UPDATE messages SET metadata = metadata || '{"superseded":true}'::jsonb, updated_at = $3
+			 WHERE id = $1 AND conversation_id = $2`,
+			*in.SupersedeMessageID, in.ConversationID, in.Now); err != nil {
+			return chat.StartRunResult{}, err
+		}
+	}
 	if in.UserMessage != nil {
 		user := *in.UserMessage
 		parts, err := jsonText(user.Parts)
@@ -362,6 +370,39 @@ func (s *ChatStore) MarkRunRunning(ctx context.Context, runID uuid.UUID, now int
 		return false, err
 	}
 	return tag.RowsAffected() == 1, nil
+}
+
+// CancelQueuedRun ends a run no worker has started yet. It returns false when
+// the run is no longer queued; a running run is cancelled through its job.
+func (s *ChatStore) CancelQueuedRun(ctx context.Context, runID uuid.UUID, now int64) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var conversationID, messageID uuid.UUID
+	err = tx.QueryRow(ctx,
+		`UPDATE runs SET status = 'cancelled', finished_at = $2
+		 WHERE id = $1 AND status = 'queued'
+		 RETURNING conversation_id, assistant_message_id`, runID, now).Scan(&conversationID, &messageID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE messages SET status = 'interrupted', updated_at = $2,
+		        metadata = metadata || '{"finishReason":"abort"}'::jsonb
+		 WHERE id = $1`, messageID, now); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE conversations SET active_run_id = NULL, updated_at = $3
+		 WHERE id = $1 AND active_run_id = $2`, conversationID, runID, now); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
 }
 
 // CheckpointAssistant stores the parts streamed so far, so a crash loses at

@@ -66,6 +66,7 @@ type StartRunInput struct {
 	UserMessage        *Message
 	AssistantMessageID uuid.UUID
 	ParentMessageID    *uuid.UUID // regenerate: the user message being answered again
+	SupersedeMessageID *uuid.UUID // regenerate: the answer being replaced
 	Model              string
 	Now                int64
 }

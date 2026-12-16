@@ -19,6 +19,8 @@ func statusFor(kind domain.Kind) int {
 		return http.StatusForbidden
 	case domain.KindInvalidInput:
 		return http.StatusBadRequest
+	case domain.KindConflict:
+		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
 	}
