@@ -60,5 +60,8 @@
   "patchedDependencies": {
     "react-native-draggable-grid@2.2.2": "patches/react-native-draggable-grid@2.2.2.patch",
     "@react-native-masked-view/masked-view@0.3.2": "patches/@react-native-masked-view%2Fmasked-view@0.3.2.patch"
-  }
+  },
+  "trustedDependencies": [
+    "react-native-enriched-markdown"
+  ]
 }
