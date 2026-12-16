@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-16 — v1.1.6 Android 恢复 RN 组件 + 日记心情背景 + 离线状态机
+
+- Expo UI 只在 iOS 使用，Android 恢复迁移前的 React Native 组件（含 `@gorhom/bottom-sheet`、`react-native-pager-view`、`@react-native-masked-view/masked-view`）。
+- 修复 Android 点按钮中间无响应；修复关闭系统动画时主题选择页空白。
+- 日记页心情背景铺满全屏（含状态栏），去掉中间暗带。
+- iOS 使用原生 Tab（Liquid Glass）；离线优先的连接状态机与持久化写队列。
+- memo 详情页三点菜单阴影修复；旧主机 URL 重写到当前 API 地址。
+
 ## 2026-12-16 — Expo UI 仅用于 iOS，Android 恢复 RN 组件
 
 - Expo UI 控件按平台拆分：`X.ios.tsx` 保留 Expo UI（SwiftUI），`X.tsx` 恢复迁移前的 React Native 实现给 Android 使用。涉及 `Button`、`Input`、`SwitchBtn`、`DatePickerSheet`、`SlidingSegmentedControl`、`MoodDragBar`、`ArchiveDialog`、`SearchFilters`。
