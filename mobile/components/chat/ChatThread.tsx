@@ -141,6 +141,9 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
   }, [clearError, regenerate, sendMessage])
 
   const lastIndex = messages.length - 1
+  // One replying indicator: the footer covers the gap before the assistant message exists,
+  // and the assistant message shows its own until text or reasoning arrives.
+  const awaitingAssistant = busy && messages[lastIndex]?.role !== 'assistant'
   const renderItem = useCallback(
     ({ item, index }: { item: UIMessage; index: number }) => (
       <ChatMessageItem
@@ -185,7 +188,7 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           ListFooterComponent={
-            status === 'submitted' ? (
+            awaitingAssistant ? (
               <View style={styles.replying}>
                 <ActivityIndicator size="small" color={theme.textTertiary} />
                 <Text style={[styles.replyingText, { color: theme.textTertiary }]}>
