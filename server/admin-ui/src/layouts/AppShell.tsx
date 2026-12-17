@@ -12,6 +12,7 @@ import {
   User,
   UserCircle,
   UsersThree,
+  Wrench,
 } from "@phosphor-icons/react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -38,6 +39,7 @@ const NAV_GROUPS = [
     key: "nav.groupManage",
     items: [
       { to: "/bots", icon: Robot, key: "nav.bots" },
+      { to: "/tools", icon: Wrench, key: "nav.tools" },
       { to: "/users", icon: UsersThree, key: "nav.users" },
     ],
   },

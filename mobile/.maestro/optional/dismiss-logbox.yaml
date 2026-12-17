@@ -1,0 +1,15 @@
+# Dev builds show a LogBox warning toast over the bottom of the screen; this
+# closes it so taps on the chat composer reach the composer.
+appId: xyz.cyncyn.mosaic
+name: Dismiss the dev-mode LogBox warning toast if it is showing
+---
+- runFlow:
+    when:
+      visible:
+        text: '.*Open debugger to view warnings.*'
+    commands:
+      # The toast's close button sits at its right end.
+      - tapOn:
+          point: '92%,93%'
+      - waitForAnimationToEnd:
+          timeout: 1500

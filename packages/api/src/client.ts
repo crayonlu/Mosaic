@@ -50,6 +50,10 @@ export interface TokenStorage {
   clearTokens(): Promise<void>
 }
 
+// Derived from fetch so lint needs no DOM type globals.
+type FetchInput = Parameters<typeof fetch>[0]
+type FetchInit = NonNullable<Parameters<typeof fetch>[1]>
+
 export class ApiClient {
   private baseUrl: string = ''
   private queryClient: QueryClient | null = null
@@ -60,6 +64,8 @@ export class ApiClient {
       indexes: null,
     },
   })
+
+  private fetchImpl: typeof fetch | null = null
 
   private lastRefreshTime = 0
   private isRefreshing = false
@@ -133,6 +139,50 @@ export class ApiClient {
 
   getTokenStorage(): TokenStorage | null {
     return this.tokenStorage
+  }
+
+  /**
+   * Replaces the fetch implementation used by authorizedFetch. React Native
+   * passes expo/fetch, whose response bodies stream.
+   */
+  setFetch(fetchImpl: typeof fetch): void {
+    this.fetchImpl = fetchImpl
+  }
+
+  /**
+   * fetch against the API: relative paths resolve against the base URL, the
+   * bearer token is attached, and a 401 refreshes the token once and retries.
+   * Used for streaming endpoints (AI SDK chat transport, SSE notifications),
+   * where axios cannot expose the response body as a stream.
+   */
+  authorizedFetch = async (input: FetchInput, init: FetchInit = {}): Promise<Response> => {
+    const doFetch = this.fetchImpl ?? globalThis.fetch
+    const raw =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    const url = this.buildAbsoluteUrl(raw)
+
+    const send = async () => {
+      const headers = toHeaderRecord(init.headers)
+      if (this.tokenStorage) {
+        if (this.isRefreshing && this.refreshPromise) {
+          await this.refreshPromise
+        }
+        const token = await this.tokenStorage.getAccessToken()
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`
+        }
+      }
+      return doFetch(url, { ...init, headers })
+    }
+
+    let response = await send()
+    if (response.status === 401 && this.tokenStorage) {
+      const refreshed = await this.refreshTokenIfNeeded()
+      if (refreshed) {
+        response = await send()
+      }
+    }
+    return response
   }
 
   private async getHeaders(includeAuth: boolean = true): Promise<Record<string, string>> {
@@ -544,9 +594,29 @@ export class ApiClient {
     return this.request<T>('PUT', path, { body })
   }
 
+  patch<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('PATCH', path, { body })
+  }
+
   delete<T>(path: string): Promise<T> {
     return this.request<T>('DELETE', path)
   }
 }
 
 export const apiClient = new ApiClient()
+
+function toHeaderRecord(headers: FetchInit['headers']): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!headers) return out
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+    headers.forEach((value, key) => {
+      out[key] = value
+    })
+    return out
+  }
+  if (Array.isArray(headers)) {
+    for (const [key, value] of headers) out[key] = value
+    return out
+  }
+  return { ...(headers as Record<string, string>) }
+}

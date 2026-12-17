@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-17 — Bot 工具：MCP 服务器、Skill 与能力配置
+
+- Bot 对话支持工具调用：内置 `search_memos`、`read_memo`、`read_diary`，用户的远程 MCP 服务器（Streamable HTTP），以及上传的 Agent Skill（`load_skill` / `read_skill_file`）。
+- 新增 `/api/mcp-servers`、`/api/skills`、`/api/bots/{id}/capabilities` 接口；每个 bot 单独授权，没有授权的 bot 按原方式回复。
+- 管理后台新增「工具」页（MCP 服务器、Skill 的增删改、启停、重新连接和查看），机器人列表新增「工具」按钮，为每个 bot 选择内置工具、MCP 服务器和 Skill。
+- `packages/api` 新增 `agentToolsApi` 及类型，`ApiClient` 新增 `patch`。
+- MCP 请求头用 AES-GCM 加密存储，响应只返回请求头名称；MCP 地址要求 https 和公网地址，拨号时校验 DNS 解析结果。`MCP_ALLOW_PRIVATE_URLS=true` 供本地开发使用。
+- 新增迁移 `20261217090000_add_agent_tools.sql`（`mcp_servers`、`skills`、`skill_files`、`bot_capabilities`）。
+- OpenAPI 规范、路由清单测试、HTTP 路由测试和 PostgreSQL 存储集成测试覆盖新接口。
+
 ## 2026-12-16 — v1.1.6 Android 恢复 RN 组件 + 日记心情背景 + 离线状态机
 
 - Expo UI 只在 iOS 使用，Android 恢复迁移前的 React Native 组件（含 `@gorhom/bottom-sheet`、`react-native-pager-view`、`@react-native-masked-view/masked-view`）。

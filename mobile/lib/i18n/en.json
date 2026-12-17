@@ -239,6 +239,18 @@
     "noRecommendations": "No recommendations",
     "placeholder": "Add tags…"
   },
+  "chat": {
+    "emptyHint": "Ask {{name}} anything",
+    "retry": "Retry",
+    "failed": "Reply failed",
+    "interrupted": "Reply interrupted",
+    "openFailed": "Couldn't open the chat",
+    "loadFailed": "Couldn't load the chat",
+    "pickImage": "Add image",
+    "removeImage": "Remove image",
+    "send": "Send",
+    "stop": "Stop"
+  },
   "botThread": {
     "continueChat": "Continue conversation",
     "askPlaceholder": "Ask a follow-up...",

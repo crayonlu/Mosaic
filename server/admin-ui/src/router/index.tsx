@@ -7,6 +7,7 @@ import BotsView from "../views/bots/BotsView"
 import UsersView from "../views/users/UsersView"
 import AiSettingsView from "../views/settings/AiSettingsView"
 import AccountView from "../views/account/AccountView"
+import ToolsView from "../views/tools/ToolsView"
 
 export const router = createBrowserRouter(
   [
@@ -22,6 +23,7 @@ export const router = createBrowserRouter(
         { index: true, element: <Navigate to="/overview" replace /> },
         { path: "overview", element: <OverviewView /> },
         { path: "bots", element: <BotsView /> },
+        { path: "tools", element: <ToolsView /> },
         { path: "users", element: <UsersView /> },
         { path: "settings/ai", element: <AiSettingsView /> },
         { path: "account", element: <AccountView /> },

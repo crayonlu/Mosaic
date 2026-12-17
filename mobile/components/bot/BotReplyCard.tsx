@@ -5,6 +5,7 @@ import { useThemeStore } from '@/stores/themeStore'
 import { toAbsoluteUrl, type BotReply } from '@mosaic/api'
 import { Image } from 'expo-image'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ChatMarkdown } from '@/components/chat/ChatMarkdown'
 
 interface BotReplyCardProps {
   reply: BotReply
@@ -46,7 +47,11 @@ export function BotReplyCard({
             { backgroundColor: theme.surface, borderRadius: theme.radius.medium },
           ]}
         >
-          <TouchableOpacity onPress={() => onReply(reply)} activeOpacity={0.85}>
+          <TouchableOpacity
+            testID="bot-reply-open"
+            onPress={() => onReply(reply)}
+            activeOpacity={0.85}
+          >
             <View style={styles.header}>
               <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
                 {reply.bot.avatarUrl ? (
@@ -71,7 +76,10 @@ export function BotReplyCard({
                 </Text>
               )}
             </View>
-            <Text style={[styles.content, { color: theme.text }]}>{reply.content}</Text>
+            {/* Taps on the preview open the chat, where links are live. */}
+            <View pointerEvents="none">
+              <ChatMarkdown markdown={reply.content} />
+            </View>
           </TouchableOpacity>
           <ThinkingDisclosure content={reply.thinkingContent} />
         </View>

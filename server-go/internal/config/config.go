@@ -46,6 +46,9 @@ type Config struct {
 	HTML2LLMURL       string      `env:"HTML2LLM_URL" envDefault:"https://html2llm.cyncyn.xyz"`
 	MigrationsDir     string      `env:"MIGRATIONS_DIR" envDefault:"./migrations"`
 	AllowedOrigins    []string    `env:"ALLOWED_ORIGINS" envSeparator:","`
+	// MCPAllowPrivateURLs lets MCP servers use http and private addresses.
+	// Development only: it turns off the server-side request guard.
+	MCPAllowPrivateURLs bool `env:"MCP_ALLOW_PRIVATE_URLS"`
 }
 
 // Load reads configuration from the environment, loading a .env file first when

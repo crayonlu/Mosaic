@@ -62,6 +62,31 @@ export interface Theme {
   }
   fontFamilySans: string
   fontFamilyMono: string
+  code: CodeTheme
+}
+
+/** Light, theme-matched colors for code blocks, inline code and syntax tokens. */
+export interface CodeSyntaxColors {
+  keyword: string
+  string: string
+  number: string
+  constant: string
+  comment: string
+  function: string
+  type: string
+  property: string
+  tag: string
+  attribute: string
+}
+
+export interface CodeTheme {
+  background: string
+  border: string
+  text: string
+  inlineText: string
+  inlineBackground: string
+  inlineBorder: string
+  syntax: CodeSyntaxColors
 }
 
 const withAlpha = (hex: string, alpha: number) => {
@@ -85,6 +110,50 @@ const withAlpha = (hex: string, alpha: number) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+// Warm, low-saturation tokens that sit on the paper surface.
+const QUIET_PAPER_CODE: CodeTheme = {
+  background: '#EAE2D4',
+  border: '#DDD3C3',
+  text: '#2B2F3A',
+  inlineText: '#8A4B2A',
+  inlineBackground: '#EAE2D4',
+  inlineBorder: '#DDD3C3',
+  syntax: {
+    keyword: '#9C4A2F',
+    string: '#3E7A4E',
+    number: '#A3661B',
+    constant: '#A3661B',
+    comment: '#8C8577',
+    function: '#356A9E',
+    type: '#7B5A9C',
+    property: '#356A9E',
+    tag: '#3E7A4E',
+    attribute: '#A3661B',
+  },
+}
+
+// GitHub Light (Primer) tokens on a neutral surface.
+const CLEAN_SLATE_CODE: CodeTheme = {
+  background: '#F6F8FA',
+  border: '#E5E5E5',
+  text: '#1F2328',
+  inlineText: '#1F2328',
+  inlineBackground: '#EFF1F3',
+  inlineBorder: '#E5E5E5',
+  syntax: {
+    keyword: '#CF222E',
+    string: '#0A3069',
+    number: '#0550AE',
+    constant: '#0550AE',
+    comment: '#6E7781',
+    function: '#8250DF',
+    type: '#953800',
+    property: '#0550AE',
+    tag: '#116329',
+    attribute: '#0550AE',
+  },
+}
+
 export const QuietPaperTheme: Theme = {
   background: QUIET_PAPER.background,
   surface: QUIET_PAPER.surface,
@@ -98,6 +167,7 @@ export const QuietPaperTheme: Theme = {
   spacing: 16,
   primary: QUIET_PAPER.primary,
   primaryAccent: QUIET_PAPER.primaryAccent,
+  code: QUIET_PAPER_CODE,
   onPrimary: QUIET_PAPER.onPrimary,
   link: QUIET_PAPER.link,
   mark: QUIET_PAPER.mark,
@@ -156,6 +226,7 @@ export const CleanSlateTheme: Theme = {
   spacing: 16,
   primary: CLEAN_SLATE.primary,
   primaryAccent: CLEAN_SLATE.primaryAccent,
+  code: CLEAN_SLATE_CODE,
   onPrimary: CLEAN_SLATE.onPrimary,
   link: CLEAN_SLATE.link,
   mark: CLEAN_SLATE.mark,

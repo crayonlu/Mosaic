@@ -1,12 +1,10 @@
 import {
   botsApi,
-  type BotThread,
   type CreateBotRequest,
   type ReorderBotsRequest,
-  type ReplyToBotRequest,
   type UpdateBotRequest,
 } from '@mosaic/api'
-import { type UseQueryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 export function useBots() {
   return useQuery({
@@ -22,19 +20,6 @@ export function useBotReplies(memoId: string) {
     queryFn: () => botsApi.getBotReplies(memoId),
     staleTime: 60 * 1000,
     enabled: !!memoId,
-  })
-}
-
-export function useBotThread(
-  replyId?: string | null,
-  options?: Pick<UseQueryOptions<BotThread>, 'refetchInterval'>
-) {
-  return useQuery({
-    queryKey: ['bot-thread', replyId],
-    queryFn: () => botsApi.getBotThread(replyId as string),
-    staleTime: 60 * 1000,
-    enabled: !!replyId,
-    ...options,
   })
 }
 
@@ -81,18 +66,5 @@ export function useReorderBots() {
 export function useTriggerReplies() {
   return useMutation({
     mutationFn: (memoId: string) => botsApi.triggerReplies(memoId),
-  })
-}
-
-export function useReplyToBot() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ replyId, data }: { replyId: string; data: ReplyToBotRequest }) =>
-      botsApi.replyToBot(replyId, data),
-    onSuccess: newReply => {
-      queryClient.invalidateQueries({ queryKey: ['bot-replies', newReply.memoId] })
-      queryClient.invalidateQueries({ queryKey: ['memo', newReply.memoId, 'detail'] })
-      queryClient.invalidateQueries({ queryKey: ['bot-thread'] })
-    },
   })
 }

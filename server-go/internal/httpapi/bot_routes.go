@@ -9,7 +9,7 @@ import (
 
 // registerBotRoutes mounts the bot endpoints. It is called from within the
 // authenticated /api scope, so it adds no auth middleware of its own.
-func registerBotRoutes(r chi.Router, bots *service.BotService) {
+func registerBotRoutes(r chi.Router, bots *service.BotService, replies LegacyBotReplies) {
 	serve(r, "/bots", map[string]http.HandlerFunc{
 		http.MethodGet:  listBotsHandler(bots),
 		http.MethodPost: createBotHandler(bots),
@@ -24,15 +24,15 @@ func registerBotRoutes(r chi.Router, bots *service.BotService) {
 	})
 
 	serve(r, "/memos/{id}/bot-replies", map[string]http.HandlerFunc{
-		http.MethodGet: getBotRepliesHandler(bots),
+		http.MethodGet: getBotRepliesHandler(replies),
 	})
 	serve(r, "/bot-replies/{id}/thread", map[string]http.HandlerFunc{
-		http.MethodGet: getBotThreadHandler(bots),
+		http.MethodGet: getBotThreadHandler(replies),
 	})
 	serve(r, "/memos/{id}/trigger-replies", map[string]http.HandlerFunc{
-		http.MethodPost: triggerRepliesHandler(bots),
+		http.MethodPost: triggerRepliesHandler(replies),
 	})
 	serve(r, "/bot-replies/{id}/reply", map[string]http.HandlerFunc{
-		http.MethodPost: replyToBotHandler(bots),
+		http.MethodPost: replyToBotHandler(replies),
 	})
 }

@@ -24,6 +24,7 @@ const (
 	KindNotFound
 	KindForbidden
 	KindInvalidInput
+	KindConflict
 )
 
 // Error is the single error type returned across the service and store layers.
@@ -63,6 +64,10 @@ func BotNotFound() *Error { return newError(KindNotFound, "Bot not found") }
 func NotFound(what string) *Error { return newError(KindNotFound, "Not found: "+what) }
 
 func Forbidden(detail string) *Error { return newError(KindForbidden, "Forbidden: "+detail) }
+
+// Conflict reports a request that clashes with the current state, such as a
+// second send while a reply is still being generated.
+func Conflict(detail string) *Error { return newError(KindConflict, detail) }
 
 func InvalidInput(detail string) *Error {
 	return newError(KindInvalidInput, "Invalid input: "+detail)

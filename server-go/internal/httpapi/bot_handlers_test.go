@@ -268,7 +268,7 @@ func newBotTestRouter(svc *service.BotService) http.Handler {
 	router := chi.NewRouter()
 	router.Group(func(r chi.Router) {
 		r.Use(RequireAuth(routerSecret))
-		registerBotRoutes(r, svc)
+		registerBotRoutes(r, svc, svc)
 	})
 	return router
 }
