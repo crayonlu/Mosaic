@@ -43,7 +43,7 @@ type Config struct {
 	R2SecretAccessKey string      `env:"R2_SECRET_ACCESS_KEY"`
 	AdminUsername     string      `env:"ADMIN_USERNAME" envDefault:"admin"`
 	AdminPassword     string      `env:"ADMIN_PASSWORD,required"`
-	HTML2LLMURL       string      `env:"HTML2LLM_URL" envDefault:"https://html2llm.cyncyn.xyz"`
+	HTML2LLMURL       string      `env:"HTML2LLM_URL" envDefault:"https://html2llm.cyni.top"`
 	MigrationsDir     string      `env:"MIGRATIONS_DIR" envDefault:"./migrations"`
 	AllowedOrigins    []string    `env:"ALLOWED_ORIGINS" envSeparator:","`
 	// MCPAllowPrivateURLs lets MCP servers use http and private addresses.

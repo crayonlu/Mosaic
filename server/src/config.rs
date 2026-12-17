@@ -61,7 +61,7 @@ impl Config {
             admin_username: env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_string()),
             admin_password: env::var("ADMIN_PASSWORD").expect("ADMIN_PASSWORD must be set"),
             html2llm_url: env::var("HTML2LLM_URL")
-                .unwrap_or_else(|_| "https://html2llm.cyncyn.xyz".to_string()),
+                .unwrap_or_else(|_| "https://html2llm.cyni.top".to_string()),
         })
     }
 }
