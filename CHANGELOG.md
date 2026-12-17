@@ -1,6 +1,15 @@
 # Changelog
 
-## 2026-12-17 — Bot 工具：MCP 服务器、Skill 与能力配置
+## 2026-12-17 — v1.1.7 / server-v1.2.0 流式 Bot 对话 + Bot 工具（MCP 服务器、Skill）
+
+### 流式 Bot 对话
+
+- Bot 回复改为会话模型：新增会话、消息和 run 表，旧 `bot_replies` 在迁移时回填到会话；旧的 bot-replies、thread、reply、trigger-replies 接口和写 memo 后的自动回复改由会话驱动，接口保持兼容。
+- 生成任务通过 River 队列在服务端执行，支持停止、服务关闭时标记中断和卡住任务的救援；回复按 AI SDK UI Message Stream v1 以 SSE 推送，断线后可从事件日志续传，响应带 `X-Accel-Buffering: no`。
+- 新增会话接口（打开会话、消息列表、发送、续传、取消）以及用户通知流 `/api/stream`。
+- 移动端新增独立聊天页 `/chat/[conversationId]`：`useChat` 流式显示、LegendList 列表、enriched-markdown 渲染、图片附件、停止生成；memo 页根据 run 通知实时刷新 bot 回复，回复卡片渲染 markdown。浅色主题代码块配色与主题一致。
+
+### Bot 工具
 
 - Bot 对话支持工具调用：内置 `search_memos`、`read_memo`、`read_diary`，用户的远程 MCP 服务器（Streamable HTTP），以及上传的 Agent Skill（`load_skill` / `read_skill_file`）。
 - 新增 `/api/mcp-servers`、`/api/skills`、`/api/bots/{id}/capabilities` 接口；每个 bot 单独授权，没有授权的 bot 按原方式回复。
