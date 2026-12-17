@@ -8,7 +8,7 @@
 | --------------------- | --------------- | --------------------------------------- |
 | 根 `package.json`     | `1.2.1`         | workspace 版本                          |
 | `mobile/package.json` / `mobile/app.json` | `1.1.7`        | 移动端独立版本号（两处同步）            |
-| `server-go`           | `server-v1.2.0` | 生产 Go 服务端，用 Git tag 表示发布版本 |
+| `server-go`           | `server-v1.2.1` | 生产 Go 服务端，用 Git tag 表示发布版本 |
 | `server/Cargo.toml`   | `1.0.5`         | Rust 参考实现，非生产后端               |
 
 > 移动端与服务端各自独立版本号，根 package.json 为 workspace 版本。

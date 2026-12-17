@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — server-v1.2.1 域名迁移到 cyni.top
+
+- `cyncyn.xyz` 停用，服务入口改为 `https://m.cyni.top`；移动端和管理后台在设置里把服务器地址改为新域名即可，数据库中的资源地址均为相对路径，无需迁移。
+- `HTML2LLM_URL` 默认值改为 `https://html2llm.cyni.top`（Go 服务端、Rust 参考实现、`.env.example` 和文档同步）。
+- 旧的 `m.cyncyn.xyz` 绝对地址仍会被客户端改写到当前服务器地址。
+
 ## 2026-12-17 — v1.1.7 / server-v1.2.0 流式 Bot 对话 + Bot 工具（MCP 服务器、Skill）
 
 ### 流式 Bot 对话
