@@ -13,6 +13,7 @@ export {
   type ServerAiConfigPayload,
   type UpdateManagedUserRequest,
 } from './admin'
+export { agentToolsApi } from './agent-tools'
 export { aiApi, type SuggestTagsResponse, type SummarizeResponse } from './ai'
 export { authApi } from './auth'
 export { botsApi } from './bots'
