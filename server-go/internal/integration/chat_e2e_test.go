@@ -84,6 +84,13 @@ type chatE2E struct {
 
 func newChatE2E(t *testing.T) *chatE2E {
 	t.Helper()
+	return newChatE2EWith(t, nil, nil)
+}
+
+// newChatE2EWith serves the model from handler when it is set, and gives the
+// runner the tool provider that tools builds from the harness.
+func newChatE2EWith(t *testing.T, handler http.Handler, tools func(*harness) chat.ToolProvider) *chatE2E {
+	t.Helper()
 	h := newHarness(t)
 	ctx := context.Background()
 
@@ -96,7 +103,14 @@ func newChatE2E(t *testing.T) *chatE2E {
 	}
 
 	provider := &fakeOpenAI{}
-	providerSrv := httptest.NewServer(provider)
+	if handler == nil {
+		handler = provider
+	}
+	var toolProvider chat.ToolProvider
+	if tools != nil {
+		toolProvider = tools(h)
+	}
+	providerSrv := httptest.NewServer(handler)
 	t.Cleanup(providerSrv.Close)
 
 	chats := store.NewChatStore(h.pool)
@@ -106,6 +120,7 @@ func newChatE2E(t *testing.T) *chatE2E {
 		Store: chats, Hub: hub, LLM: llm.New(&http.Client{}), Bots: bots,
 		Memory: e2eMemory{}, Configs: e2eConfigs{base: providerSrv.URL}, Images: stubImages{},
 		Timezones: service.NewAppSettingsService(store.NewAppSettingsStore(h.pool)),
+		Tools:     toolProvider,
 	})
 	workers := river.NewWorkers()
 	river.AddWorker(workers, chat.NewWorker(runner))

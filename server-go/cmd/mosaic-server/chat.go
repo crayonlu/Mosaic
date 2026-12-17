@@ -43,6 +43,7 @@ type chatDeps struct {
 	images    service.ImageProvider
 	timezones service.TimezoneProvider
 	activity  *admin.ActivityLog
+	tools     chat.ToolProvider
 }
 
 // migrateRiver applies River's own schema. It runs after the goose migrations.
@@ -78,6 +79,7 @@ func buildChat(d chatDeps) (*chatRuntime, error) {
 		Images:    d.images,
 		Timezones: d.timezones,
 		Activity:  d.activity,
+		Tools:     d.tools,
 	})
 
 	workers := river.NewWorkers()

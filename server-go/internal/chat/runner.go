@@ -174,6 +174,10 @@ func (r *Runner) generate(ctx context.Context, run Run, conv Conversation) error
 	if err != nil {
 		return r.stop(ctx, run, conv, asm, err, llm.Usage{}, 0)
 	}
+	// A toolbox may hold connections (MCP sessions) for the length of the run.
+	if closer, ok := prep.toolbox.(interface{ Close() error }); ok {
+		defer func() { _ = closer.Close() }()
+	}
 
 	var (
 		usage  llm.Usage
@@ -341,6 +345,10 @@ func (r *Runner) prepare(ctx context.Context, run Run, conv Conversation) (prepa
 		if tb != nil {
 			p.toolbox = tb
 			p.request.Tools = tb.Definitions()
+			// How to treat tool output, and which skills exist.
+			if pr, ok := tb.(interface{ Prompt() string }); ok && pr.Prompt() != "" {
+				p.request.SystemPrompt += "\n\n" + pr.Prompt()
+			}
 		}
 	}
 	return p, nil

@@ -154,6 +154,8 @@ func TestOpenAPISchemasMatchDTOFields(t *testing.T) {
 		"BotThreadResponse": botThreadResponse{}, "MemoryContextResponse": memoryContextResponse{},
 		"AiConfigResponse": aiConfigResponse{}, "AdminSettingsPayload": adminSettingsPayload{},
 		"PaginatedUsersResponse": paginatedUsersResponse{}, "UploadedResourceResponse": uploadedResourceResponse{},
+		"MCPServerResponse": mcpServerResponse{}, "SkillResponse": skillResponse{},
+		"BotCapabilitiesResponse": capabilitiesResponse{},
 	} {
 		t.Run(name, func(t *testing.T) {
 			fields := map[string]bool{}

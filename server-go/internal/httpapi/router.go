@@ -3,6 +3,7 @@ package httpapi
 import (
 	"github.com/crayonlu/mosaic/server-go/internal/chat"
 	"github.com/crayonlu/mosaic/server-go/internal/stream"
+	"github.com/crayonlu/mosaic/server-go/internal/tools"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -33,6 +34,9 @@ type Deps struct {
 	// so handler tests that do not exercise chat can omit them.
 	Chat *chat.Service
 	Hub  *stream.Hub
+
+	// Tools backs MCP servers, skills and bot capabilities. Optional.
+	Tools *tools.Service
 
 	// AIConfigs and AI back the /api/ai endpoints. ParseTags is the
 	// provider-independent tag extraction the suggest-tags endpoint applies to
@@ -114,6 +118,9 @@ func New(deps Deps) http.Handler {
 		registerMemoryRoutes(r, deps.Memory)
 		if deps.Chat != nil && deps.Hub != nil {
 			registerChatRoutes(r, deps.Chat, deps.Hub)
+		}
+		if deps.Tools != nil {
+			registerAgentToolRoutes(r, deps.Tools)
 		}
 	})
 

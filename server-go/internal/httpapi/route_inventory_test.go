@@ -19,6 +19,7 @@ import (
 	"github.com/crayonlu/mosaic/server-go/internal/config"
 	"github.com/crayonlu/mosaic/server-go/internal/domain"
 	"github.com/crayonlu/mosaic/server-go/internal/service"
+	"github.com/crayonlu/mosaic/server-go/internal/tools"
 )
 
 // scope says which credential an endpoint requires. It mirrors the previous
@@ -69,6 +70,8 @@ func contractRoutes() []contractRoute {
 		resourceID = "44444444-4444-4444-4444-444444444444"
 		userID     = "55555555-5555-5555-5555-555555555555"
 		revisionID = "66666666-6666-6666-6666-666666666666"
+		serverID   = "77777777-7777-7777-7777-777777777777"
+		skillID    = "88888888-8888-8888-8888-888888888888"
 		day        = "2026-01-02"
 	)
 
@@ -154,6 +157,20 @@ func contractRoutes() []contractRoute {
 		{http.MethodGet, "/api/memory/context", "", scopePasswordChanged, fromPrevious},
 		{http.MethodGet, "/api/memos/" + memoID + "/memory-contexts", "", scopePasswordChanged, fromPrevious},
 
+		// Agent tools: MCP servers, skills and bot capabilities.
+		{http.MethodGet, "/api/mcp-servers", "", scopePasswordChanged, fromDocs},
+		{http.MethodPost, "/api/mcp-servers", `{"name":"docs","url":"https://mcp.example.com/mcp","enabled":false}`, scopePasswordChanged, fromDocs},
+		{http.MethodPut, "/api/mcp-servers/" + serverID, `{"name":"renamed"}`, scopePasswordChanged, fromDocs},
+		{http.MethodDelete, "/api/mcp-servers/" + serverID, "", scopePasswordChanged, fromDocs},
+		{http.MethodPost, "/api/mcp-servers/" + serverID + "/refresh", "", scopePasswordChanged, fromDocs},
+		{http.MethodGet, "/api/skills", "", scopePasswordChanged, fromDocs},
+		{http.MethodPost, "/api/skills", demoSkillBody, scopePasswordChanged, fromDocs},
+		{http.MethodGet, "/api/skills/" + skillID, "", scopePasswordChanged, fromDocs},
+		{http.MethodPatch, "/api/skills/" + skillID, `{"enabled":false}`, scopePasswordChanged, fromDocs},
+		{http.MethodDelete, "/api/skills/" + skillID, "", scopePasswordChanged, fromDocs},
+		{http.MethodGet, "/api/bots/" + botID + "/capabilities", "", scopePasswordChanged, fromDocs},
+		{http.MethodPut, "/api/bots/" + botID + "/capabilities", `{"capabilities":[]}`, scopePasswordChanged, fromDocs},
+
 		// Per-user AI configuration. Documented in neither source completely.
 		{http.MethodGet, "/api/ai-config", "", scopePasswordChanged, fromUndoc},
 		{http.MethodPut, "/api/ai-config", `{"provider":"p","baseUrl":"https://x","apiKey":"k","model":"m"}`, scopePasswordChanged, fromUndoc},
@@ -184,6 +201,9 @@ type contractServer struct {
 	userToken    string
 	adminToken   string
 	pendingToken string
+	userID       uuid.UUID
+	bots         *fakeBotStore
+	agentTools   *fakeAgentToolStore
 }
 
 func newContractServer(t *testing.T) *contractServer {
@@ -195,6 +215,13 @@ func newContractServer(t *testing.T) *contractServer {
 	memoStore := newFakeMemoStore()
 	settingsStore := newFakeAdminSettings()
 	activity := admin.NewActivityLog(200)
+
+	botStore := newFakeBotStore()
+	agentToolStore := newFakeAgentToolStore(botStore)
+	sealer, err := tools.NewSealer("contract-test-secret-for-sealing-mcp-headers")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	handler := New(Deps{
 		Auth:           newStubAuth(t),
@@ -232,11 +259,15 @@ func newContractServer(t *testing.T) *contractServer {
 		AI:        &stubCompleter{reply: `["a"]`},
 		ParseTags: stubParseTags,
 
-		Bots:   newBotTestService(newFakeBotStore(), newFakeBotMemoStore()),
+		Bots:   newBotTestService(botStore, newFakeBotMemoStore()),
 		Memory: service.NewMemoryService(newFakeMemoryStore()),
+		Tools:  tools.NewService(agentToolStore, botStore, sealer, tools.Options{}),
 	})
 
 	return &contractServer{
+		userID:       userID,
+		bots:         botStore,
+		agentTools:   agentToolStore,
 		handler:      handler,
 		userToken:    contractToken(t, userID, domain.RoleUser, false),
 		adminToken:   contractToken(t, userID, domain.RoleAdmin, false),

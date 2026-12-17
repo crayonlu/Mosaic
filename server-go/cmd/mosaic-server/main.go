@@ -24,6 +24,7 @@ import (
 	"github.com/crayonlu/mosaic/server-go/internal/service"
 	"github.com/crayonlu/mosaic/server-go/internal/storage"
 	"github.com/crayonlu/mosaic/server-go/internal/store"
+	"github.com/crayonlu/mosaic/server-go/internal/tools"
 )
 
 const (
@@ -232,6 +233,17 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		store.NewAdvisoryLockStore(pool),
 	)
 
+	// MCP request headers are sealed with a key derived from the server secret.
+	sealer, err := tools.NewSealer(cfg.JWTSecret)
+	if err != nil {
+		return nil, err
+	}
+	agentTools := tools.NewService(store.NewAgentToolStore(pool), store.NewBotStore(pool), sealer,
+		tools.Options{AllowPrivateURLs: cfg.MCPAllowPrivateURLs})
+	if cfg.MCPAllowPrivateURLs {
+		slog.Warn("MCP_ALLOW_PRIVATE_URLS is set: MCP servers may use http and private addresses")
+	}
+
 	chatRuntime, err := buildChat(chatDeps{
 		pool:      pool,
 		bots:      store.NewBotStore(pool),
@@ -240,6 +252,7 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		images:    botImages,
 		timezones: settings,
 		activity:  activity,
+		tools:     toolProvider(agentTools),
 	})
 	if err != nil {
 		return nil, err
@@ -283,6 +296,12 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		Version:    httpapi.Version,
 	})
 
+	memoSearch := service.NewHybridSearchService(store.NewHybridSearchStore(pool), settings.Timezone)
+	diaries := service.NewDiaryService(store.NewDiaryStore(pool))
+	agentTools.UseBuiltins(tools.Builtins{
+		Search: memoSearch, Embedder: memoryEmbeddings, Memos: memoService, Diaries: diaries,
+	})
+
 	resourceService := newResourceService(cfg, pool, blobs, resourceStore, userStore, chatConfigs, completer)
 	handler := httpapi.New(httpapi.Deps{
 		Auth:           authService,
@@ -290,9 +309,10 @@ func build(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) (*applic
 		AllowedOrigins: cfg.AllowedOrigins,
 
 		Memos:        memoService,
-		MemoSearch:   service.NewHybridSearchService(store.NewHybridSearchStore(pool), settings.Timezone),
+		MemoSearch:   memoSearch,
 		Embedder:     memoryEmbeddings,
-		Diaries:      service.NewDiaryService(store.NewDiaryStore(pool)),
+		Diaries:      diaries,
+		Tools:        agentTools,
 		Resources:    resourceService,
 		Stats:        service.NewStatsService(store.NewStatsStore(pool), settings),
 		Sync:         service.NewSyncService(store.NewSyncStore(pool)),
