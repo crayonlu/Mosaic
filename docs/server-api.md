@@ -1488,6 +1488,7 @@ Query 参数：
 - `R2_ENDPOINT`、`R2_BUCKET`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`：R2 配置
 - `ADMIN_USERNAME`、`ADMIN_PASSWORD`：启动时自动确保管理员账号存在
 - `HTML2LLM_URL`：网页内容提取服务地址（Clip 功能使用）
+- `MCP_ALLOW_PRIVATE_URLS`：设为 `true` 时 MCP 服务器可使用 http 和内网地址，仅用于本地开发（默认关闭）
 
 ## 18. 用户 AI 配置
 
@@ -1542,3 +1543,181 @@ go test ./...
 ```
 
 回归检查验证规范引用、操作 ID、鉴权边界、必填路径参数、DTO 字段以及实际注册路由覆盖。鉴权中间件拒绝保留纯文本响应，文件下载支持 ETag、单区间 Range 和 304/206/416。
+
+## 22. Agent 工具（MCP 服务器、Skill 与 Bot 能力）
+
+`/api/mcp-servers/**`、`/api/skills/**`、`/api/bots/{id}/capabilities`
+
+Bot 在对话（`POST /api/conversations/{id}/chat`）中可以调用工具。能力分三类：内置工具、用户自己的远程 MCP 服务器（Streamable HTTP）和上传的 Skill。每个 bot 单独授权；没有能力记录的 bot 按原方式直接回复。所有接口只操作调用者自己的数据，访问其他用户的资源返回 `404`。
+
+### 22.1 GET /api/mcp-servers
+
+列出 MCP 服务器。
+
+返回：`MCPServer[]`
+
+### 22.2 POST /api/mcp-servers
+
+添加 MCP 服务器。
+
+请求体（`MCPServerRequest`）：
+
+```json
+{
+  "name": "docs",
+  "url": "https://mcp.example.com/mcp",
+  "headers": { "Authorization": "Bearer <token>" },
+  "enabled": true
+}
+```
+
+- `url` 必须使用 https 并指向公网地址；拨号时对 DNS 解析结果再次校验，解析到内网、回环、链路本地或 CGNAT 地址的请求会被拒绝。凭据放在 `headers` 中。
+- `headers` 的值加密存储（AES-GCM，密钥由 `JWT_SECRET` 派生），响应只返回 `headerNames`。
+- `enabled` 默认为 `true`。启用的服务器创建后立即连接一次并缓存工具列表；连接失败记录在 `lastError`，请求本身仍然成功。
+- 每个用户最多 20 个服务器，每个服务器最多 16 个请求头；同一用户下名称唯一，重名返回 `409`。
+
+成功返回：`201`，响应：`MCPServer`
+
+### 22.3 PUT /api/mcp-servers/{id}
+
+更新 MCP 服务器。请求体同 `MCPServerRequest`，所有字段可选：
+
+- `name`、`url` 为空时保留原值；`headers` 出现时整体替换已存的请求头。
+- 修改 `url` 会清空缓存的工具列表。`url` 或 `headers` 变化、或从停用改为启用时，服务端重新拉取工具列表。
+
+响应：`MCPServer`
+
+### 22.4 DELETE /api/mcp-servers/{id}
+
+删除 MCP 服务器，同时移除所有 bot 对它的授权。成功返回 `204`。
+
+### 22.5 POST /api/mcp-servers/{id}/refresh
+
+重新连接服务器并刷新工具列表（超时 20 秒）。失败时保留上次成功的工具列表并更新 `lastError`。
+
+响应：`MCPServer`
+
+### 22.6 GET /api/skills
+
+列出 Skill，列表项不含 `body`。
+
+返回：`Skill[]`
+
+### 22.7 POST /api/skills
+
+上传 Skill。同名 Skill 会被替换：`version` 加一，保留原来的 `enabled`，参考文件整体替换。
+
+请求体（`UploadSkillRequest`）：
+
+```json
+{
+  "markdown": "---\nname: weekly-review\ndescription: 帮用户整理一周记录\n---\n按日期回顾本周 memo……",
+  "files": [{ "path": "reference/template.md", "content": "……" }]
+}
+```
+
+- `markdown` 是 SKILL.md：以 YAML frontmatter 开头，包含 `name` 和 `description`，frontmatter 之后是指令正文。
+- `name`：1-64 个小写字母或数字，用单个连字符连接；`description`：1-1024 个字符。
+- SKILL.md 不超过 64 KB；参考文件最多 32 个，单个不超过 256 KB，合计不超过 1 MB；路径为相对路径，不超过 200 个字符，使用 `/` 分隔。
+- 文件均为 UTF-8 文本，服务端只存储和读取，脚本文件不会执行。
+- 每个用户最多 100 个 Skill。
+
+成功返回：`201`，响应：`Skill`（含 `body`）
+
+### 22.8 GET /api/skills/{id}
+
+获取 Skill，含 `body`。
+
+响应：`Skill`
+
+### 22.9 PATCH /api/skills/{id}
+
+启用或停用 Skill。请求体：`{ "enabled": false }`，`enabled` 必填。
+
+响应：`Skill`
+
+### 22.10 DELETE /api/skills/{id}
+
+删除 Skill 及其文件，同时移除所有 bot 对它的授权。成功返回 `204`。
+
+### 22.11 GET /api/bots/{id}/capabilities
+
+返回可授权的全部能力和 bot 当前已选的能力。
+
+响应：`BotCapabilities`
+
+### 22.12 PUT /api/bots/{id}/capabilities
+
+整体替换 bot 的能力。
+
+```json
+{
+  "capabilities": [
+    { "kind": "builtin", "ref": "search_memos" },
+    { "kind": "mcp", "ref": "<MCP 服务器 id>" },
+    { "kind": "skill", "ref": "<Skill id>" }
+  ]
+}
+```
+
+- 每个引用必须是内置工具名，或调用者自己的 MCP 服务器、Skill 的 id，否则返回 `400`。
+- 重复项自动去重；最多 64 项；传空数组即移除全部能力。
+
+响应：`BotCapabilities`
+
+### 22.13 运行时行为
+
+- 内置工具：`search_memos`（按语义和关键词搜索 memo，可按日期过滤）、`read_memo`（按 id 读取 memo 全文）、`read_diary`（读取某天的日记摘要和心情）。
+- Skill：系统提示列出已授权且启用的 Skill 名称和描述；模型调用 `load_skill` 读取指令和文件列表，调用 `read_skill_file` 读取参考文件。
+- MCP 工具以 `{服务器名}__{工具名}` 暴露给模型（只保留字母、数字、`_`、`-`，最长 64 个字符，重名追加序号），描述前缀为 `[服务器名]`。只有启用的服务器参与运行。
+- MCP 会话在首次调用时建立，运行结束时关闭。单次工具调用超时 60 秒；输出最长 16000 个字符，图片内容以占位文本代替。
+- 系统提示要求模型把工具结果当作参考信息使用。
+- 加载工具失败时服务端记录警告，bot 以无工具方式继续回复。
+
+### 数据结构
+
+#### MCPServer
+
+| 字段        | 类型          | 说明                               |
+| ----------- | ------------- | ---------------------------------- |
+| id          | string (uuid) |                                    |
+| name        | string        |                                    |
+| url         | string        |                                    |
+| headerNames | string[]      | 已存请求头的名称（值只写不读）     |
+| enabled     | boolean       |                                    |
+| tools       | MCPTool[]     | 最近一次成功检查得到的工具列表     |
+| lastError   | string?       | 最近一次检查的错误，成功时为 null  |
+| checkedAt   | number?       | 最近一次检查时间                   |
+| createdAt   | number        |                                    |
+| updatedAt   | number        |                                    |
+
+#### MCPTool
+
+| 字段        | 类型    | 说明                 |
+| ----------- | ------- | -------------------- |
+| name        | string  |                      |
+| description | string  |                      |
+| inputSchema | object? | 工具参数 JSON Schema |
+
+#### Skill
+
+| 字段        | 类型                             | 说明                       |
+| ----------- | -------------------------------- | -------------------------- |
+| id          | string (uuid)                    |                            |
+| name        | string                           |                            |
+| description | string                           |                            |
+| enabled     | boolean                          |                            |
+| version     | number                           | 每次同名上传加一           |
+| files       | { path: string, size: number }[] | 参考文件列表（不含内容）   |
+| body        | string?                          | SKILL.md 正文，详情和上传时返回 |
+| createdAt   | number                           |                            |
+| updatedAt   | number                           |                            |
+
+#### BotCapabilities
+
+| 字段     | 类型                                                                       | 说明             |
+| -------- | -------------------------------------------------------------------------- | ---------------- |
+| builtins | { name, description }[]                                                    | 可用的内置工具   |
+| servers  | { id, name, enabled, toolCount, lastError }[]                              | 用户的 MCP 服务器 |
+| skills   | { id, name, description, enabled }[]                                       | 用户的 Skill     |
+| selected | { kind: "builtin" \| "mcp" \| "skill", ref: string }[]                     | bot 已授权的能力 |
