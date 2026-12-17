@@ -8,7 +8,8 @@ import { uploadSelectedMedia, type SelectedMediaItem } from '@/lib/media/upload'
 import { SafeKeyboardAvoidingView } from '@/lib/native/safeProviders'
 import { useThemeStore } from '@/stores/themeStore'
 import { useChat } from '@ai-sdk/react'
-import { LegendList } from '@legendapp/list/react-native'
+import { LegendList, type LegendListRef } from '@legendapp/list/react-native'
+import { ArrowDown } from 'lucide-react-native'
 import { chatApi, resourcesApi, type Conversation } from '@mosaic/api'
 import { useQueryClient } from '@tanstack/react-query'
 import type { FileUIPart, UIMessage } from 'ai'
@@ -30,6 +31,10 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
   const queryClient = useQueryClient()
   const transport = useMemo(() => createChatTransport(conversation.id), [conversation.id])
   const [uploading, setUploading] = useState(false)
+  const listRef = useRef<LegendListRef>(null)
+  // Index of the last sent message, kept near the top while its reply grows below it.
+  const [anchorIndex, setAnchorIndex] = useState<number | undefined>(undefined)
+  const [awayFromEnd, setAwayFromEnd] = useState(false)
 
   const {
     messages,
@@ -93,7 +98,12 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
             url: resourcesApi.getDownloadUrl(resource.id),
           }))
         }
+        setAnchorIndex(messagesRef.current.length)
         void sendMessage({ text: text.trim() || t('botThread.imageReplyPrompt'), files })
+        // Wait for the new row to commit, then glide it up under the header.
+        requestAnimationFrame(() => {
+          void listRef.current?.scrollToEnd({ animated: true })
+        })
         return true
       } catch (err) {
         toast.error(err instanceof Error ? err.message : t('botThread.sendFailed'))
@@ -140,6 +150,15 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
     else void regenerate()
   }, [clearError, regenerate, sendMessage])
 
+  const handleScroll = useCallback(() => {
+    const state = listRef.current?.getState()
+    if (state) setAwayFromEnd(!state.isNearEnd)
+  }, [])
+
+  const jumpToEnd = useCallback(() => {
+    void listRef.current?.scrollToEnd({ animated: true })
+  }, [])
+
   const lastIndex = messages.length - 1
   // One replying indicator: the footer covers the gap before the assistant message exists,
   // and the assistant message shows its own until text or reasoning arrives.
@@ -170,34 +189,64 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
           </Text>
         </View>
       ) : (
-        <LegendList
-          style={styles.list}
-          contentContainerStyle={styles.listContent}
-          data={messages}
-          keyExtractor={item => item.id}
-          renderItem={renderItem}
-          extraData={`${busy}:${lastIndex}`}
-          estimatedItemSize={96}
-          // Rows keep local state (thinking disclosure), so they are not reused across messages.
-          recycleItems={false}
-          // Like an IM thread: a short conversation starts at the top; a long one opens at the
-          // latest message and follows new output while the reader stays at the end.
-          maintainScrollAtEnd
-          maintainScrollAtEndThreshold={0.1}
-          initialScrollAtEnd
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          ListFooterComponent={
-            awaitingAssistant ? (
-              <View style={styles.replying}>
-                <ActivityIndicator size="small" color={theme.textTertiary} />
-                <Text style={[styles.replyingText, { color: theme.textTertiary }]}>
-                  {t('botThread.replying')}
-                </Text>
-              </View>
-            ) : null
-          }
-        />
+        <View style={styles.list}>
+          <LegendList
+            ref={listRef}
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            data={messages}
+            keyExtractor={item => item.id}
+            renderItem={renderItem}
+            extraData={`${busy}:${lastIndex}`}
+            estimatedItemSize={96}
+            // Rows keep local state (thinking disclosure), so they are not reused across messages.
+            recycleItems={false}
+            // A short thread starts at the top and a long one opens at the latest message. A sent
+            // message is anchored near the top while the reply grows below it (ChatGPT, Claude);
+            // the list follows the end only for layout changes such as the keyboard opening.
+            anchoredEndSpace={
+              anchorIndex !== undefined ? { anchorIndex, anchorOffset: 8 } : undefined
+            }
+            maintainScrollAtEnd={{ on: { layout: true } }}
+            maintainScrollAtEndThreshold={0.1}
+            initialScrollAtEnd
+            onScroll={handleScroll}
+            scrollEventThrottle={64}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            ListFooterComponent={
+              awaitingAssistant ? (
+                <View style={styles.replying}>
+                  <ActivityIndicator size="small" color={theme.textTertiary} />
+                  <Text style={[styles.replyingText, { color: theme.textTertiary }]}>
+                    {t('botThread.replying')}
+                  </Text>
+                </View>
+              ) : null
+            }
+          />
+          {awayFromEnd ? (
+            <Pressable
+              testID="chat-jump-to-end"
+              onPress={jumpToEnd}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.jumpToLatest')}
+              style={[
+                styles.jump,
+                {
+                  // Filled like the composer's stop button so it reads over message text.
+                  backgroundColor: theme.text,
+                  shadowColor: theme.shadows.medium.shadowColor,
+                  shadowOpacity: theme.shadows.medium.shadowOpacity,
+                  shadowRadius: theme.shadows.medium.shadowRadius,
+                },
+              ]}
+            >
+              <ArrowDown size={18} color={theme.background} />
+            </Pressable>
+          ) : null}
+        </View>
       )}
       {error && !busy ? (
         <View style={[styles.errorBar, { backgroundColor: theme.surfaceMuted }]}>
@@ -230,6 +279,18 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
+  },
+  jump: {
+    position: 'absolute',
+    bottom: 12,
+    alignSelf: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   listContent: {
     paddingHorizontal: 16,

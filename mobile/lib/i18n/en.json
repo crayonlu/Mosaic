@@ -249,7 +249,15 @@
     "pickImage": "Add image",
     "removeImage": "Remove image",
     "send": "Send",
-    "stop": "Stop"
+    "stop": "Stop",
+    "copy": "Copy",
+    "copied": "Copied",
+    "regenerate": "Regenerate",
+    "jumpToLatest": "Jump to latest",
+    "thinking": "Thinking",
+    "thought": "Thought",
+    "toggleReasoning": "Show or hide reasoning",
+    "longPressToCopy": "Long press to copy"
   },
   "botThread": {
     "continueChat": "Continue conversation",

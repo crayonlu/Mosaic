@@ -1,19 +1,64 @@
-import { ThinkingDisclosure } from '@/components/bot/ThinkingDisclosure'
+import { toast } from '@/components/ui'
 import { imagesOf, metadataOf, reasoningOf, textOf } from '@/lib/chat/parts'
 import { useThemeStore } from '@/stores/themeStore'
 import type { UIMessage } from 'ai'
+import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
-import { memo } from 'react'
+import { Check, Copy, RotateCcw } from 'lucide-react-native'
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ChatMarkdown } from './ChatMarkdown'
+import { ChatReasoning } from './ChatReasoning'
 
 interface ChatMessageItemProps {
   message: UIMessage
   headers: Record<string, string>
   /** The message is the one currently streaming in. */
   streaming: boolean
+  /** Set on the last message once the run has ended: retries or regenerates it. */
   onRetry?: () => void
+}
+
+/** Copies text and reports it for a moment, the way chat apps swap the icon to a check. */
+function useCopy(text: string) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const copy = useCallback(async () => {
+    if (!text) return false
+    await Clipboard.setStringAsync(text)
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 1500)
+    return true
+  }, [text])
+  return { copied, copy }
+}
+
+function ActionButton({
+  testID,
+  label,
+  onPress,
+  children,
+}: {
+  testID: string
+  label: string
+  onPress: () => void
+  children: ReactNode
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+    >
+      {children}
+    </Pressable>
+  )
 }
 
 export const ChatMessageItem = memo(function ChatMessageItem({
@@ -26,14 +71,23 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const { theme } = useThemeStore()
   const text = textOf(message)
   const images = imagesOf(message)
+  const { copied, copy } = useCopy(text)
 
   if (message.role === 'user') {
     return (
       <View testID="chat-message-user" style={[styles.row, styles.userRow]}>
-        <View
-          style={[
+        <Pressable
+          onLongPress={() => {
+            void copy().then(done => {
+              if (done) toast.show({ type: 'success', title: t('chat.copied') })
+            })
+          }}
+          delayLongPress={350}
+          accessibilityHint={t('chat.longPressToCopy')}
+          style={({ pressed }) => [
             styles.userBubble,
             { backgroundColor: theme.primary, borderRadius: theme.radius.medium },
+            pressed && styles.pressed,
           ]}
         >
           {images.length > 0 ? (
@@ -49,12 +103,8 @@ export const ChatMessageItem = memo(function ChatMessageItem({
               ))}
             </View>
           ) : null}
-          {text ? (
-            <Text selectable style={[styles.userText, { color: theme.onPrimary }]}>
-              {text}
-            </Text>
-          ) : null}
-        </View>
+          {text ? <Text style={[styles.userText, { color: theme.onPrimary }]}>{text}</Text> : null}
+        </Pressable>
       </View>
     )
   }
@@ -62,10 +112,11 @@ export const ChatMessageItem = memo(function ChatMessageItem({
   const reasoning = reasoningOf(message)
   const { status, errorMessage } = metadataOf(message)
   const waiting = streaming && !text && !reasoning
+  const ended = status === 'failed' || status === 'interrupted'
 
   return (
     <View testID="chat-message-assistant" style={styles.row}>
-      {reasoning ? <ThinkingDisclosure content={reasoning} /> : null}
+      {reasoning ? <ChatReasoning content={reasoning} active={streaming && !text} /> : null}
       {waiting ? (
         <View style={styles.waiting}>
           <ActivityIndicator size="small" color={theme.textTertiary} />
@@ -75,7 +126,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
         </View>
       ) : null}
       {text ? <ChatMarkdown markdown={text} streaming={streaming} /> : null}
-      {status === 'failed' || status === 'interrupted' ? (
+      {ended ? (
         <View style={styles.notice}>
           <Text
             style={[
@@ -97,6 +148,30 @@ export const ChatMessageItem = memo(function ChatMessageItem({
           ) : null}
         </View>
       ) : null}
+      {!streaming && text ? (
+        <View style={styles.actions}>
+          <ActionButton
+            testID="chat-message-copy"
+            label={copied ? t('chat.copied') : t('chat.copy')}
+            onPress={() => void copy()}
+          >
+            {copied ? (
+              <Check size={16} color={theme.textSecondary} />
+            ) : (
+              <Copy size={16} color={theme.textTertiary} />
+            )}
+          </ActionButton>
+          {onRetry && !ended ? (
+            <ActionButton
+              testID="chat-message-regenerate"
+              label={t('chat.regenerate')}
+              onPress={onRetry}
+            >
+              <RotateCcw size={16} color={theme.textTertiary} />
+            </ActionButton>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   )
 })
@@ -113,6 +188,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 6,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   userText: {
     fontSize: 16,
@@ -149,5 +227,19 @@ const styles = StyleSheet.create({
   noticeAction: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    marginLeft: -6,
+  },
+  actionButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })
