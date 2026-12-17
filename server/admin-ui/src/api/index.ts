@@ -263,3 +263,80 @@ export interface AiConfigResponse {
   bot?: AiConfigItem
   embedding?: AiConfigItem
 }
+
+/** Returns the server's error message from a failed request, or fallback. */
+export function apiErrorMessage(e: unknown, fallback: string): string {
+  const data =
+    e && typeof e === "object" && "data" in e
+      ? (e as { data?: unknown }).data
+      : null
+  if (data && typeof data === "object" && "message" in data) {
+    const message = (data as { message?: unknown }).message
+    if (typeof message === "string" && message.trim()) {
+      return message.replace(/^Invalid input: /, "")
+    }
+  }
+  return fallback
+}
+
+// ---- agent tools: MCP servers, skills and bot capabilities ----
+
+export interface MCPTool {
+  name: string
+  description: string
+  inputSchema?: Record<string, unknown>
+}
+
+export interface MCPServer {
+  id: string
+  name: string
+  url: string
+  /** Names of the stored request headers. Values are write-only. */
+  headerNames: string[]
+  enabled: boolean
+  tools: MCPTool[]
+  lastError: string | null
+  checkedAt: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+export interface MCPServerRequest {
+  name?: string
+  url?: string
+  /** Replaces the stored headers when present. */
+  headers?: Record<string, string>
+  enabled?: boolean
+}
+
+export interface Skill {
+  id: string
+  name: string
+  description: string
+  enabled: boolean
+  version: number
+  files: { path: string; size: number }[]
+  body?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export type BotCapabilityKind = "builtin" | "mcp" | "skill"
+
+export interface BotCapability {
+  kind: BotCapabilityKind
+  ref: string
+}
+
+export interface BotCapabilities {
+  builtins: { name: string; description: string }[]
+  servers: {
+    id: string
+    name: string
+    enabled: boolean
+    toolCount: number
+    lastError: string | null
+  }[]
+  skills: { id: string; name: string; description: string; enabled: boolean }[]
+  selected: BotCapability[]
+}

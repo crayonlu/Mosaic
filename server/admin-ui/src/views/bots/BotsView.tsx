@@ -1,4 +1,11 @@
-import { Camera, PencilSimple, Plus, Robot, Trash } from "@phosphor-icons/react"
+import {
+  Camera,
+  PencilSimple,
+  Plus,
+  Robot,
+  Trash,
+  Wrench,
+} from "@phosphor-icons/react"
 import type { FetchOptions } from "ofetch"
 import { useCallback, useRef, useState, type ChangeEvent } from "react"
 import { useTranslation } from "react-i18next"
@@ -21,6 +28,7 @@ import { AppTooltip } from "../../components/ui/tooltip"
 import { useAsyncData } from "../../hooks/useAsyncData"
 import { useToast } from "../../hooks/useToast"
 import { cn } from "../../lib/utils"
+import BotCapabilitiesModal from "./BotCapabilitiesModal"
 
 interface BotForm {
   name: string
@@ -67,6 +75,16 @@ export default function BotsView() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<BotData | null>(null)
   const [discardOpen, setDiscardOpen] = useState(false)
+  // The tools dialog remounts on every open so it loads fresh capabilities.
+  const [toolsBot, setToolsBot] = useState<BotData | null>(null)
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [toolsKey, setToolsKey] = useState(0)
+
+  function openTools(bot: BotData) {
+    setToolsBot(bot)
+    setToolsKey((k) => k + 1)
+    setToolsOpen(true)
+  }
 
   const avatarRef = useRef<HTMLInputElement>(null)
   const dirty = JSON.stringify(form) !== JSON.stringify(originalForm)
@@ -289,6 +307,16 @@ export default function BotsView() {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center justify-end gap-1">
+                      <AppTooltip content={t("botTools.manage")}>
+                        <button
+                          type="button"
+                          onClick={() => openTools(bot)}
+                          aria-label={t("botTools.manage")}
+                          className="flex size-[40px] items-center justify-center rounded-md text-ink-tertiary transition-colors hover:bg-subtle hover:text-ink md:size-8"
+                        >
+                          <Wrench size={14} />
+                        </button>
+                      </AppTooltip>
                       <AppTooltip content={t("bots.editBot")}>
                         <button
                           type="button"
@@ -434,6 +462,13 @@ export default function BotsView() {
           </Field>
         </div>
       </Modal>
+
+      <BotCapabilitiesModal
+        key={toolsKey}
+        bot={toolsBot}
+        open={toolsOpen}
+        onClose={() => setToolsOpen(false)}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}
