@@ -177,7 +177,8 @@ export function ChatThread({ conversation, initialMessages }: ChatThreadProps) {
           estimatedItemSize={96}
           // Rows keep local state (thinking disclosure), so they are not reused across messages.
           recycleItems={false}
-          alignItemsAtEnd
+          // Like an IM thread: a short conversation starts at the top; a long one opens at the
+          // latest message and follows new output while the reader stays at the end.
           maintainScrollAtEnd
           maintainScrollAtEndThreshold={0.1}
           initialScrollAtEnd
