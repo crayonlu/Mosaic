@@ -1,0 +1,117 @@
+# Not part of the default smoke suite (lives outside .maestro/flows).
+# Needs a reachable Mosaic server whose AI config streams replies, a test
+# account, and a memo that already has one bot reply. Run with:
+#   E2E_SERVER_URL=http://127.0.0.1:8080 E2E_USERNAME=... E2E_PASSWORD=[REDACTED_PASSWORD] \
+#   E2E_MEMO_ID=<memo id> maestro test mobile/.maestro/optional/chat-stream.yaml
+# A slow provider (a reply of ~10s) leaves time for the stop step.
+# iOS: clearState keeps the keychain session; run
+#   xcrun simctl keychain <device> reset
+# first so the app starts signed out.
+appId: xyz.cyncyn.mosaic
+name: Chat — open bot conversation, stream a reply, stop a reply
+tags:
+  - requires-backend
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: 'theme-picker-screen'
+    timeout: 60000
+- tapOn:
+    id: 'theme-option-quietPaper'
+- tapOn:
+    id: 'theme-picker-continue'
+# The simulator keyboard occasionally drops a character, so the URL is checked and retyped.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: 'setup-server-url'
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - eraseText: 60
+      - inputText: ${E2E_SERVER_URL}
+      - assertVisible:
+          text: ${E2E_SERVER_URL}
+- tapOn:
+    id: 'setup-username'
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText: 30
+- inputText: ${E2E_USERNAME}
+- tapOn:
+    id: 'setup-password'
+- waitForAnimationToEnd:
+    timeout: 2000
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: 'setup-test-connection'
+- extendedWaitUntil:
+    visible:
+      id: 'setup-connection-success'
+    timeout: 15000
+- tapOn:
+    id: 'setup-start'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 20000
+- openLink: mosaic://memo/${E2E_MEMO_ID}
+- extendedWaitUntil:
+    visible:
+      id: 'bot-reply-open'
+    timeout: 20000
+- tapOn:
+    id: 'bot-reply-open'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-screen'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'chat-message-assistant'
+    timeout: 15000
+- runFlow: dismiss-logbox.yaml
+# Stream a full reply.
+- tapOn:
+    id: 'chat-input'
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: 'tell me more'
+- tapOn:
+    id: 'chat-send'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-stop'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'chat-send'
+    timeout: 60000
+# Stop a reply part-way.
+- runFlow: dismiss-logbox.yaml
+- tapOn:
+    id: 'chat-input'
+- inputText: 'one more'
+- tapOn:
+    id: 'chat-send'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-stop'
+    timeout: 10000
+# The streaming list never settles, so the tap must not wait for it.
+- tapOn:
+    id: 'chat-stop'
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible:
+      id: 'chat-send'
+    timeout: 10000
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: 'chat-message-retry'
+    timeout: 5000
